@@ -1,0 +1,5 @@
+<!DOCTYPE RCC><RCC version="1.0">
+<qresource prefix="/ProyectoIHM">
+<file alias="main.qml">/Users/lucasmesas/ProyectoIHM/main.qml</file>
+</qresource>
+</RCC>

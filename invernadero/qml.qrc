@@ -1,0 +1,13 @@
+<RCC>
+    <qresource prefix="/">
+        <file>main.qml</file>
+        <file>ViewTest.qml</file>
+        <file>LogInView.qml</file>
+        <file>GeneralView.qml</file>
+        <file>GreenhouseView.qml</file>
+        <file>SectorView.qml</file>
+        <file>ConfirmModal.qml</file>
+        <file>CriticalAlarmOverlay.qml</file>
+        <file>RecommendationsView.qml</file>
+    </qresource>
+</RCC>
