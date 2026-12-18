@@ -1,0 +1,12 @@
+<RCC>
+    <qresource prefix="/">
+        <file>main.qml</file>
+        <file>testWindow.qml</file>
+        <file>LoginView.qml</file>
+        <file>DashboardView.qml</file>
+        <file>HistoryView.qml</file>
+        <file>ComparatorView.qml</file>
+        <file>AlarmsView.qml</file>
+        <file>RecommendationsView.qml</file>
+    </qresource>
+</RCC>
