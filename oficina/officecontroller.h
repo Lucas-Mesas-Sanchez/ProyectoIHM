@@ -7,6 +7,10 @@
 #include <QVariantList>
 #include <QVariantMap>
 #include <QTimer>
+#include <QHash>
+#include <QDateTime>
+
+#include "simulador.h"
 
 class OfficeController : public QObject
 {
@@ -22,9 +26,12 @@ class OfficeController : public QObject
     Q_PROPERTY(bool loginErrorVisible READ loginErrorVisible WRITE setLoginErrorVisible NOTIFY loginErrorVisibleChanged)
 
     // Dashboard (DashboardView.qml)
-    Q_PROPERTY(QVariantList naves READ naves CONSTANT)
+    // Estado actual de las naves e incidencias activas: en vivo desde el simulador.
+    Q_PROPERTY(QVariantList naves READ naves NOTIFY navesChanged)
     Q_PROPERTY(QVariantList temp24h READ temp24h CONSTANT)
-    Q_PROPERTY(QVariantList incidenciasActivas READ incidenciasActivas CONSTANT)
+    Q_PROPERTY(QVariantList incidenciasActivas READ incidenciasActivas NOTIFY navesChanged)
+    Q_PROPERTY(QString exteriorTexto READ exteriorTexto NOTIFY navesChanged)
+    Q_PROPERTY(QString horaActualizacion READ horaActualizacion NOTIFY horaActualizacionChanged)
     Q_PROPERTY(QVariantList recsResumen READ recsResumen CONSTANT)
 
     // History (HistoryView.qml)
@@ -72,7 +79,7 @@ class OfficeController : public QObject
     Q_PROPERTY(QVariantList recEnviadas READ recEnviadas NOTIFY recEnviadasChanged)
 
 public:
-    explicit OfficeController(QObject *parent = nullptr);
+    explicit OfficeController(Simulador *simulador, QObject *parent = nullptr);
 
     QString usuario() const { return m_usuario; }
     int vista() const { return m_vista; }
@@ -82,9 +89,11 @@ public:
     bool loginErrorVisible() const { return m_loginErrorVisible; }
     void setLoginErrorVisible(bool v);
 
-    QVariantList naves() const { return m_naves; }
+    QVariantList naves() const { return m_navesVivo; }
     QVariantList temp24h() const { return m_temp24h; }
-    QVariantList incidenciasActivas() const { return m_incidenciasActivas; }
+    QVariantList incidenciasActivas() const { return m_incidenciasVivo; }
+    QString exteriorTexto() const { return m_exteriorTexto; }
+    QString horaActualizacion() const { return m_horaActualizacion; }
     QVariantList recsResumen() const { return m_recsResumen; }
 
     int histNaveSel() const { return m_histNaveSel; }
@@ -172,8 +181,20 @@ signals:
     void alarmChanged();
     void recChanged();
     void recEnviadasChanged();
+    void navesChanged();
+    void horaActualizacionChanged();
 
 private:
+    void actualizarDesdeSimulador();
+    QString textoLectura(const QString &id, int decimales, const QString &unidad) const;
+
+    Simulador *m_sim;
+    QVariantList m_navesVivo;
+    QVariantList m_incidenciasVivo;
+    QString m_exteriorTexto;
+    QString m_horaActualizacion;
+    QHash<QString, QDateTime> m_incidenciaDesde; // primera vez que se vio cada incidencia
+
     QTimer m_toastTimer;
     QString m_usuario;
     int m_vista = 0; // 0:Login, 1:Inicio, 2:Histórico, 3:Comparador, 4:Alarmas, 5:Recomendaciones
@@ -184,7 +205,6 @@ private:
 
     QVariantList m_naves;
     QVariantList m_temp24h;
-    QVariantList m_incidenciasActivas;
     QVariantList m_recsResumen;
 
     int m_histNaveSel = 2;

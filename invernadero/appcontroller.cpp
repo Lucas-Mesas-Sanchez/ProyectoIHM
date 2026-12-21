@@ -2,9 +2,10 @@
 #include <QDateTime>
 #include <QLocale>
 #include <algorithm>
+#include <cmath>
 
-AppController::AppController(QObject *parent)
-    : QObject(parent)
+AppController::AppController(Simulador *simulador, QObject *parent)
+    : QObject(parent), m_sim(simulador)
 {
     initDatos();
     cargarEdicionDesdeNave();
@@ -44,32 +45,38 @@ AppController::AppController(QObject *parent)
         }
     });
     m_inactividadTimer.start();
+
+    // El simulador es la fuente de los datos de campo: la app le manda el estado
+    // de los actuadores y recalcula lecturas, avisos y alarmas cuando publica.
+    sincronizarTodasLasNaves();
+    connect(m_sim, &Simulador::lecturasActualizadas, this, &AppController::onLecturasSimulador);
+    connect(m_sim, &Simulador::estadoNavesChanged, this, &AppController::onLecturasSimulador);
+    onLecturasSimulador();
 }
 
 void AppController::initDatos()
 {
     m_navesIniciales = {
-        { "INVERNADERO 1", "INV. 1 - Tomate", "INV 1", "Tomate", "OK", 20.3, 18, false, 20, true, 0,
+        { "INVERNADERO 1", "INV. 1 - Tomate", "INV 1", "Tomate", "OK", 18, false, 20, true, 0,
          false, "", {},
          {
-             { "A", "SECTOR A", 40, 50, 60, false, "02:30h", 15, 980 },
-             { "B", "SECTOR B", 38, 46, 58, false, "03:00h", 20, 1050 },
-             { "C", "SECTOR C", 45, 55, 65, false, "03:30h", 15, 890 }
+             { "A", "SECTOR A", 40, 60, false, "02:30h", 15, 980 },
+             { "B", "SECTOR B", 38, 58, false, "03:00h", 20, 1050 },
+             { "C", "SECTOR C", 45, 65, false, "03:30h", 15, 890 }
          } },
-        { "INVERNADERO 2", "INV. 2 - Tomate", "INV 2", "Tomate", "AVISO", 2.4, 14, false, 35, false, 0,
-         true, "AVISO INV 2: SENSOR DE HUMEDAD SIN DATOS",
-         {"Invernadero: INV 2 (Sector B)", "Sensor: S-H2", "Última lectura: 04:10 (44% HR)"},
-         {
-             { "A", "SECTOR A", 30, 40, 52, false, "02:15h", 20, 1120 },
-             { "B", "SECTOR B", 34, 44, 55, true,  "01:45h", 25, 1200 },
-             { "C", "SECTOR C", 42, 52, 64, false, "04:00h", 15, 940 }
-         } },
-        { "INVERNADERO 3", "INV. 3 - Pimiento", "INV 3", "Pimiento", "OK", 20.3, 19, false, 10, true, 0,
+        { "INVERNADERO 2", "INV. 2 - Tomate", "INV 2", "Tomate", "OK", 14, false, 35, false, 0,
          false, "", {},
          {
-             { "A", "SECTOR A", 48, 60, 72, false, "03:10h", 15, 760 },
-             { "B", "SECTOR B", 46, 58, 68, false, "03:40h", 15, 810 },
-             { "C", "SECTOR C", 50, 63, 75, false, "04:10h", 10, 720 }
+             { "A", "SECTOR A", 30, 52, false, "02:15h", 20, 1120 },
+             { "B", "SECTOR B", 34, 55, true,  "01:45h", 25, 1200 },
+             { "C", "SECTOR C", 42, 64, false, "04:00h", 15, 940 }
+         } },
+        { "INVERNADERO 3", "INV. 3 - Pimiento", "INV 3", "Pimiento", "OK", 19, false, 10, true, 0,
+         false, "", {},
+         {
+             { "A", "SECTOR A", 48, 72, false, "03:10h", 15, 760 },
+             { "B", "SECTOR B", 46, 68, false, "03:40h", 15, 810 },
+             { "C", "SECTOR C", 50, 75, false, "04:10h", 10, 720 }
          } }
     };
     m_naves = m_navesIniciales;
@@ -125,6 +132,8 @@ void AppController::logout()
     m_naveSeleccionada = 1;
     m_sectorSeleccionado = 1;
     m_naves = m_navesIniciales;
+    sincronizarTodasLasNaves();
+    evaluarAvisos();
     cargarEdicionDesdeNave();
     cargarEdicionDesdeSector();
     m_pantallaActual = 0;
@@ -169,7 +178,6 @@ QVariantList AppController::navesList() const
         m["corto"] = n.corto;
         m["cultivo"] = n.cultivo;
         m["estado"] = n.estado;
-        m["temp"] = n.temp;
         m["calefaccion"] = n.calefaccion;
         m["mallas"] = n.mallas;
         m["avisoActivo"] = n.avisoActivo;
@@ -187,6 +195,7 @@ void AppController::setNaveSeleccionada(int index)
     cargarEdicionDesdeSector();
     emit naveChanged();
     emit sectorChanged();
+    emit lecturasChanged();
 }
 
 QVariantMap AppController::naveActual() const
@@ -200,7 +209,6 @@ QVariantMap AppController::naveActual() const
     m["tituloSector"] = n.tituloSector;
     m["corto"] = n.corto;
     m["cultivo"] = n.cultivo;
-    m["temp"] = n.temp;
     m["consignaTemp"] = n.consignaTemp;
     m["modoManual"] = n.modoManual;
     m["ventanas"] = n.ventanas;
@@ -264,6 +272,7 @@ void AppController::aplicarCambiosNave()
     n.ventanas = m_editVentanas;
     n.calefaccion = m_editCalefaccion;
     n.mallas = m_editMallas;
+    sincronizarActuadores(m_naveSeleccionada);
     emit navesChanged();
     emit naveChanged();
     emit editChanged();
@@ -272,6 +281,8 @@ void AppController::aplicarCambiosNave()
 void AppController::resetNaves()
 {
     m_naves = m_navesIniciales;
+    sincronizarTodasLasNaves();
+    evaluarAvisos();
     cargarEdicionDesdeNave();
     cargarEdicionDesdeSector();
     emit navesChanged();
@@ -353,6 +364,7 @@ void AppController::setSectorSeleccionado(int index)
     m_sectorSeleccionado = index;
     cargarEdicionDesdeSector();
     emit sectorChanged();
+    emit lecturasChanged();
 }
 
 QVariantList AppController::sectoresList() const
@@ -374,7 +386,6 @@ QVariantMap AppController::sectorActual() const
     m["id"] = s.id;
     m["nombre"] = s.nombre;
     m["humMin"] = s.humMin;
-    m["humActual"] = s.humActual;
     m["humMax"] = s.humMax;
     m["valvulaAbierta"] = s.valvulaAbierta;
     m["proximoRiego"] = s.proximoRiego;
@@ -587,6 +598,7 @@ void AppController::confirmarModal()
         s.valvulaAbierta = m_editValvula;
         s.riegoMin = m_editRiego;
         s.cosechaKg = m_editCosecha;
+        sincronizarActuadores(m_naveSeleccionada);
         emit sectorChanged();
         emit sectorEditChanged();
         mostrarToast("Guardados cambios en " + s.nombre);
@@ -617,16 +629,48 @@ void AppController::dispararAlarmaTest()
 {
     if (!m_alarmaActiva) m_pantallaPreAlarma = m_pantallaActual;
     cancelarModal();
+    m_alarmaClave = "helada:1"; // prueba sobre INV 2, como en el prototipo
+    m_alarmaHora = m_sim->ahora();
     m_alarmaActiva = true;
     m_alarmaSilenciada = false;
     m_alarmaVentanasCerradas = false;
     m_alarmaCalefaccionEncendida = false;
     emit alarmaChanged();
+    emit lecturasChanged();
 }
 
 void AppController::silenciarAlarma() { m_alarmaSilenciada = true; emit alarmaChanged(); }
-void AppController::cerrarVentanasAlarma() { m_alarmaVentanasCerradas = true; emit alarmaChanged(); }
-void AppController::encenderCalefaccionAlarma() { m_alarmaCalefaccionEncendida = true; emit alarmaChanged(); }
+
+// Los mandos de la alarma actúan de verdad sobre la nave afectada (y el simulador).
+void AppController::cerrarVentanasAlarma()
+{
+    const int n = m_alarmaClave.section(':', 1, 1).toInt();
+    if (alarmaTipo() == "helada" && n >= 0 && n < m_naves.size()) {
+        m_naves[n].ventanas = 0;
+        if (n == m_naveSeleccionada) m_editVentanas = 0;
+        sincronizarActuadores(n);
+        emit navesChanged();
+        emit naveChanged();
+        emit editChanged();
+    }
+    m_alarmaVentanasCerradas = true;
+    emit alarmaChanged();
+}
+
+void AppController::encenderCalefaccionAlarma()
+{
+    const int n = m_alarmaClave.section(':', 1, 1).toInt();
+    if (alarmaTipo() == "helada" && n >= 0 && n < m_naves.size()) {
+        m_naves[n].calefaccion = true;
+        if (n == m_naveSeleccionada) m_editCalefaccion = true;
+        sincronizarActuadores(n);
+        emit navesChanged();
+        emit naveChanged();
+        emit editChanged();
+    }
+    m_alarmaCalefaccionEncendida = true;
+    emit alarmaChanged();
+}
 
 void AppController::resolverAlarma()
 {
@@ -637,4 +681,202 @@ void AppController::resolverAlarma()
     emit alarmaChanged();
     emit pantallaChanged();
     mostrarToast("Alarma resuelta");
+    if (!m_alarmasPendientes.isEmpty()) mostrarSiguienteAlarma();
+}
+// --- Integración con el simulador ---
+
+void AppController::sincronizarActuadores(int nave)
+{
+    if (nave < 0 || nave >= m_naves.size()) return;
+    const auto &n = m_naves[nave];
+    m_sim->setVentanas(nave, n.ventanas);
+    m_sim->setCalefaccion(nave, n.calefaccion);
+    m_sim->setMallas(nave, n.mallas);
+    m_sim->setConsigna(nave, n.consignaTemp);
+    for (int s = 0; s < n.sectores.size(); ++s)
+        m_sim->setValvula(nave, s, n.sectores[s].valvulaAbierta);
+}
+
+void AppController::sincronizarTodasLasNaves()
+{
+    for (int i = 0; i < m_naves.size(); ++i) sincronizarActuadores(i);
+}
+
+void AppController::onLecturasSimulador()
+{
+    evaluarAvisos();
+    evaluarAlarmas();
+    emit lecturasChanged();
+}
+
+QString AppController::textoLectura(const QString &id, int decimales, const QString &unidad) const
+{
+    if (m_sim->disponible(id)) return QString::number(m_sim->lectura(id), 'f', decimales) + unidad;
+    return m_sim->estadoSensor(id) == "ANOMALO" ? "Anómala" : "Sin datos";
+}
+
+double AppController::tempExt() const
+{
+    const QString id = Simulador::idTempExterior();
+    return m_sim->disponible(id) ? m_sim->lectura(id) : std::nan("");
+}
+
+QString AppController::exteriorTexto() const
+{
+    auto parte = [this](const QString &id, int dec, const QString &unidad, const QString &nombre) {
+        return m_sim->disponible(id) ? textoLectura(id, dec, unidad)
+                                     : nombre + " " + textoLectura(id, dec, unidad).toLower();
+    };
+    return "EXTERIOR:  " + parte(Simulador::idTempExterior(), 1, "°C", "Temp.")
+           + "   |   " + parte(Simulador::idHumExterior(), 0, "% HR", "HR")
+           + "   |   " + parte(Simulador::idRadiacion(), 0, " W/m²", "Radiación");
+}
+
+QVariantList AppController::lecturasNaves() const
+{
+    QVariantList lista;
+    for (int n = 0; n < m_naves.size(); ++n) {
+        const QString idT = Simulador::idTempInterior(n);
+        const bool ok = m_sim->disponible(idT);
+        lista.append(QVariantMap{
+            {"temp", ok ? m_sim->lectura(idT) : std::nan("")},
+            {"tempOk", ok},
+            {"tempTexto", textoLectura(idT, 1, "°C")},
+            {"humTexto", textoLectura(Simulador::idHumInterior(n), 0, "% HR")}});
+    }
+    return lista;
+}
+
+QVariantMap AppController::lecturaSector() const
+{
+    const QString id = Simulador::idHumSuelo(m_naveSeleccionada, m_sectorSeleccionado);
+    const bool ok = m_sim->disponible(id);
+    return {{"humActual", ok ? qRound(m_sim->lectura(id)) : 0},
+            {"disponible", ok},
+            {"humTexto", textoLectura(id, 0, "%")}};
+}
+
+// Un sensor de la nave sin datos o con lectura anómala genera el aviso ámbar (no bloqueante).
+void AppController::evaluarAvisos()
+{
+    bool cambio = false;
+    for (int n = 0; n < m_naves.size(); ++n) {
+        auto &nave = m_naves[n];
+        QStringList firma, detalles, resumen; // resumen: una línea por sensor si hay varios
+        QString magnitud, estadoUnico;
+
+        for (const QString &id : Simulador::idsNave(n)) {
+            const QString estado = m_sim->estadoSensor(id);
+            if (estado == "OK") continue;
+            const QVariantMap s = m_sim->sensor(id);
+            firma << id + ":" + estado;
+
+            const bool esSuelo = id.startsWith("S-H") && !id.startsWith("S-HR");
+            const QString sector = esSuelo ? " (Sector " + id.right(1) + ")" : QString();
+            magnitud = id.startsWith("S-T") ? "TEMPERATURA" : esSuelo ? "HUMEDAD" : "HUMEDAD AMBIENTE";
+            estadoUnico = estado;
+
+            const QString ultima = std::isnan(s["ultimaValida"].toDouble())
+                ? QString("ninguna")
+                : QString("%1 (%2 %3)").arg(s["horaUltimaValida"].toString(),
+                                            QString::number(s["ultimaValida"].toDouble(), 'f', s["decimales"].toInt()),
+                                            s["unidad"].toString());
+            detalles << "Invernadero: " + nave.corto + sector
+                     << "Sensor: " + id + (estado == "ANOMALO" ? " · lectura anómala: " + s["valorTexto"].toString()
+                                                               : " · sin datos")
+                     << "Última lectura válida: " + ultima;
+            resumen << id + sector + (estado == "ANOMALO" ? " · anómala" : " · sin datos") + " · última: " + ultima;
+        }
+
+        const QString nuevaFirma = firma.join(',');
+        if (nuevaFirma == nave.firmaAviso) continue;
+        nave.firmaAviso = nuevaFirma;
+        nave.estado = firma.isEmpty() ? "OK" : "AVISO";
+        nave.avisoActivo = !firma.isEmpty(); // una incidencia nueva vuelve a mostrar la banda
+        nave.avisoDetalles = firma.size() > 1 ? resumen : detalles;
+        if (firma.size() == 1)
+            nave.avisoTexto = "AVISO " + nave.corto + ": SENSOR DE " + magnitud
+                              + (estadoUnico == "ANOMALO" ? " CON LECTURA ANÓMALA" : " SIN DATOS");
+        else if (firma.size() > 1)
+            nave.avisoTexto = QString("AVISO %1: %2 SENSORES SIN DATOS O CON LECTURA ANÓMALA").arg(nave.corto).arg(firma.size());
+        else
+            nave.avisoTexto.clear();
+        cambio = true;
+    }
+    if (cambio) {
+        emit navesChanged();
+        emit naveChanged();
+    }
+}
+
+// Fallos críticos del enunciado: helada (T interior < 3 °C), bomba averiada y corte de agua.
+void AppController::evaluarAlarmas()
+{
+    QStringList activas;
+    for (int n = 0; n < m_naves.size(); ++n) {
+        const QString clave = QString("helada:%1").arg(n);
+        const QString idT = Simulador::idTempInterior(n);
+        const bool yaActiva = m_condicionesActivas.contains(clave);
+        if (m_sim->disponible(idT)) {
+            // Histéresis de 0,5 °C para que la alarma no se repita oscilando sobre el umbral.
+            const double t = m_sim->lectura(idT);
+            if (t < UmbralHelada || (yaActiva && t < UmbralHelada + 0.5)) activas << clave;
+        } else if (yaActiva) {
+            activas << clave; // sin dato no se da la helada por superada
+        }
+        if (m_sim->bombaAveriada(n)) activas << QString("bomba:%1").arg(n);
+    }
+    if (m_sim->corteAgua()) activas << "agua";
+
+    for (const QString &c : activas)
+        if (!m_condicionesActivas.contains(c) && !m_alarmasPendientes.contains(c)) m_alarmasPendientes << c;
+    m_alarmasPendientes.erase(std::remove_if(m_alarmasPendientes.begin(), m_alarmasPendientes.end(),
+                                             [&](const QString &c) { return !activas.contains(c); }),
+                              m_alarmasPendientes.end());
+    m_condicionesActivas = activas;
+
+    if (!m_alarmaActiva && !m_alarmasPendientes.isEmpty()) mostrarSiguienteAlarma();
+}
+
+void AppController::mostrarSiguienteAlarma()
+{
+    if (m_alarmasPendientes.isEmpty()) return;
+    if (!m_alarmaActiva) m_pantallaPreAlarma = m_pantallaActual;
+    cancelarModal();
+    m_alarmaClave = m_alarmasPendientes.takeFirst();
+    m_alarmaHora = m_sim->ahora();
+    m_alarmaActiva = true;
+    m_alarmaSilenciada = false;
+    m_alarmaVentanasCerradas = false;
+    m_alarmaCalefaccionEncendida = false;
+    emit alarmaChanged();
+    emit lecturasChanged();
+}
+
+QString AppController::alarmaTitulo() const
+{
+    const QString tipo = alarmaTipo();
+    if (tipo == "bomba") return "BOMBA AVERIADA";
+    if (tipo == "agua") return "CORTE DE AGUA";
+    return "RIESGO DE HELADA";
+}
+
+QString AppController::alarmaEstado() const
+{
+    const int n = m_alarmaClave.section(':', 1, 1).toInt();
+    const QString hora = "Hora: " + m_alarmaHora.toString("hh:mm");
+    const QString tipo = alarmaTipo();
+    if (tipo == "agua") return "Todos los invernaderos  |  Riego detenido  |  " + hora;
+    if (tipo == "bomba") return QString("Invernadero %1  |  Riego detenido  |  %2").arg(n + 1).arg(hora);
+    return QString("Invernadero %1  |  Temp Int: %2  |  %3")
+        .arg(n + 1).arg(textoLectura(Simulador::idTempInterior(n), 1, "°C"), hora);
+}
+
+QString AppController::alarmaCausa() const
+{
+    const QString tipo = alarmaTipo();
+    if (tipo == "agua") return "Causa: sin presión en la acometida general  |  Acción: Pausar los riegos y avisar a mantenimiento";
+    if (tipo == "bomba") return "Causa: la bomba no impulsa agua aunque la válvula esté abierta  |  Acción: Avisar a mantenimiento";
+    return "Causa: Temp Ext: " + textoLectura(Simulador::idTempExterior(), 1, "°C")
+           + "  |  Acción: Cerrar ventanas y encender calefacción";
 }

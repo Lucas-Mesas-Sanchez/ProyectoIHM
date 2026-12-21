@@ -203,9 +203,10 @@ Rectangle {
                                 Text { text: "Temperatura actual"; font.pixelSize: 15; color: "#555555" }
                                 Text {
                                     Layout.fillWidth: true
-                                    text: (root.naveData ? root.naveData.temp : 0).toFixed(1) + "°C"
+                                    readonly property var lectura: appCtrl.lecturasNaves[appCtrl.naveSeleccionada]
+                                    text: lectura.tempTexto
                                     font.pixelSize: 52; fontSizeMode: Text.Fit; minimumPixelSize: 34; font.bold: true
-                                    color: (root.naveData && root.naveData.temp < 5) ? "#C92A18" : "#111111"
+                                    color: !lectura.tempOk ? "#92400E" : lectura.temp < 5 ? "#C92A18" : "#111111"
                                 }
                             }
 
@@ -423,7 +424,7 @@ Rectangle {
                     Text { anchors.centerIn: parent; text: "APLICAR CAMBIOS"; font.pixelSize: 17; font.bold: true; color: appCtrl.hayCambios ? "#111111" : "#4A5D4E" }
                     MouseArea {
                         anchors.fill:parent
-                        enabled: appCtrl.hayCambios()
+                        enabled: appCtrl.hayCambios
                         cursorShape: Qt.PointingHandCursor
                         onClicked: appCtrl.solicitarAplicarCambiosNave()
                     }

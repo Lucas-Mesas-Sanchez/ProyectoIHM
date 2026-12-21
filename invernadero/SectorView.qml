@@ -114,7 +114,10 @@ Rectangle {
                     Item {
                         id: humWidget
                         property int hMin: appCtrl.sectorActual.humMin
-                        property int hAct: appCtrl.sectorActual.humActual
+                        property int hAct: appCtrl.lecturaSector.humActual
+                        property bool disponible: appCtrl.lecturaSector.disponible
+                        onHActChanged: humCanvas.requestPaint()
+                        onDisponibleChanged: humCanvas.requestPaint()
                         property int hMax: appCtrl.sectorActual.humMax
 
                         Layout.fillWidth: true
@@ -124,9 +127,10 @@ Rectangle {
                         Text {
                             x: Math.max(0, Math.min(humWidget.width - width, humWidget.width * (humWidget.hAct / 100) - width / 2))
                             y: 0
-                            text: "Actual: " + humWidget.hAct + "%"
+                            text: "Actual: " + (humWidget.disponible ? humWidget.hAct + "%" : "▲ " + appCtrl.lecturaSector.humTexto)
                             font.pixelSize: 16; font.bold: true
-                            color: (humWidget.hAct < humWidget.hMin || humWidget.hAct > humWidget.hMax) ? "#C92A18" : "#111111"
+                            color: !humWidget.disponible ? "#92400E"
+                                 : (humWidget.hAct < humWidget.hMin || humWidget.hAct > humWidget.hMax) ? "#C92A18" : "#111111"
                         }
 
                         Canvas {
@@ -143,8 +147,10 @@ Rectangle {
                                 ctx.fillStyle = "#C4C4C4"; ctx.fill(); ctx.clip()
                                 ctx.fillStyle = "#34C759"
                                 ctx.fillRect(pad + tw * (humWidget.hMin / 100), pad, tw * ((humWidget.hMax - humWidget.hMin) / 100), th)
-                                ctx.fillStyle = "#111111"
-                                ctx.fillRect(pad + tw * (humWidget.hAct / 100) - 2, pad, 4, th)
+                                if (humWidget.disponible) { // sin dato no se dibuja marcador (nunca un 0 falso)
+                                    ctx.fillStyle = "#111111"
+                                    ctx.fillRect(pad + tw * (humWidget.hAct / 100) - 2, pad, 4, th)
+                                }
                                 ctx.restore()
                                 ctx.beginPath(); ctx.roundedRect(pad, pad, tw, th, r, r)
                                 ctx.strokeStyle = "#111111"; ctx.lineWidth = 1.5; ctx.stroke()

@@ -7,11 +7,12 @@
 #include <QVariantList>
 #include <QVariantMap>
 
+#include "simulador.h"
+
 struct SectorData {
     QString id;
     QString nombre;
     int humMin;
-    int humActual;
     int humMax;
     bool valvulaAbierta;
     QString proximoRiego;
@@ -25,7 +26,6 @@ struct NaveData {
     QString corto;
     QString cultivo;
     QString estado;
-    double temp;
     int consignaTemp;
     bool modoManual;
     int ventanas;
@@ -35,6 +35,7 @@ struct NaveData {
     QString avisoTexto;
     QStringList avisoDetalles;
     QList<SectorData> sectores;
+    QString firmaAviso{}; // sensores con incidencia que generaron el aviso actual
 };
 
 struct RecomendacionData {
@@ -59,9 +60,11 @@ class AppController : public QObject
     Q_PROPERTY(QString toastTexto READ toastTexto NOTIFY toastChanged)
 
     // --- Exterior (GeneralView) ---
-    Q_PROPERTY(double tempExt READ tempExt CONSTANT)
-    Q_PROPERTY(int humExt READ humExt CONSTANT)
-    Q_PROPERTY(int radExt READ radExt CONSTANT)
+    // Lecturas en vivo del simulador. Sin dato -> texto "Sin datos", nunca 0.
+    Q_PROPERTY(double tempExt READ tempExt NOTIFY lecturasChanged)
+    Q_PROPERTY(QString exteriorTexto READ exteriorTexto NOTIFY lecturasChanged)
+    Q_PROPERTY(QVariantList lecturasNaves READ lecturasNaves NOTIFY lecturasChanged)
+    Q_PROPERTY(QVariantMap lecturaSector READ lecturaSector NOTIFY lecturasChanged)
     Q_PROPERTY(QVariantList navesList READ navesList NOTIFY navesChanged)
 
     // --- Invernadero y Edición (GreenhouseView) ---
@@ -100,6 +103,10 @@ class AppController : public QObject
     Q_PROPERTY(bool alarmaVentanasCerradas READ alarmaVentanasCerradas NOTIFY alarmaChanged)
     Q_PROPERTY(bool alarmaCalefaccionEncendida READ alarmaCalefaccionEncendida NOTIFY alarmaChanged)
     Q_PROPERTY(bool puedeResolverAlarma READ puedeResolverAlarma NOTIFY alarmaChanged)
+    Q_PROPERTY(QString alarmaTipo READ alarmaTipo NOTIFY alarmaChanged)
+    Q_PROPERTY(QString alarmaTitulo READ alarmaTitulo NOTIFY alarmaChanged)
+    Q_PROPERTY(QString alarmaEstado READ alarmaEstado NOTIFY lecturasChanged)
+    Q_PROPERTY(QString alarmaCausa READ alarmaCausa NOTIFY lecturasChanged)
 
     // --- Modal de Confirmación ---
     Q_PROPERTY(bool mostrarConfirmacion READ mostrarConfirmacion NOTIFY modalChanged)
@@ -110,7 +117,7 @@ class AppController : public QObject
     Q_PROPERTY(bool esDestructivo READ esDestructivo NOTIFY modalChanged)
 
 public:
-    explicit AppController(QObject *parent = nullptr);
+    explicit AppController(Simulador *simulador, QObject *parent = nullptr);
 
     // Getters Login y Sesión
     QStringList operarios() const { return m_operarios; }
@@ -124,9 +131,10 @@ public:
     QString toastTexto() const { return m_toastTexto; }
 
     // Getters GeneralView
-    double tempExt() const { return -1.8; }
-    int humExt() const { return 82; }
-    int radExt() const { return 0; }
+    double tempExt() const;
+    QString exteriorTexto() const;
+    QVariantList lecturasNaves() const;
+    QVariantMap lecturaSector() const;
     QVariantList navesList() const;
 
     // Getters GreenhouseView
@@ -170,6 +178,10 @@ public:
     bool puedeResolverAlarma() const {
         return m_alarmaSilenciada || m_alarmaVentanasCerradas || m_alarmaCalefaccionEncendida;
     }
+    QString alarmaTipo() const { return m_alarmaClave.section(':', 0, 0); }
+    QString alarmaTitulo() const;
+    QString alarmaEstado() const;
+    QString alarmaCausa() const;
 
     // Getters Modal
     bool mostrarConfirmacion() const { return m_mostrarConfirmacion; }
@@ -245,9 +257,18 @@ signals:
     void recomendacionesChanged();
     void alarmaChanged();
     void modalChanged();
+    void lecturasChanged();
 
 private:
     void initDatos();
+    // --- Integración con el simulador ---
+    void onLecturasSimulador();
+    void sincronizarActuadores(int nave);
+    void sincronizarTodasLasNaves();
+    void evaluarAvisos();
+    void evaluarAlarmas();
+    void mostrarSiguienteAlarma();
+    QString textoLectura(const QString &id, int decimales, const QString &unidad) const;
     void actualizarFechaHora();
     void mostrarToast(const QString &mensaje);
     void cargarEdicionDesdeNave();
@@ -255,6 +276,14 @@ private:
     void abrirModal(const QString &titulo, const QStringList &detalles,
                     const QString &txtConfirmar, const QString &txtCancelar,
                     bool destructivo, const QString &accion, int paramA = -1);
+
+    static constexpr double UmbralHelada = 3.0; // °C, requisito de la alarma de helada
+
+    Simulador *m_sim;
+    QStringList m_condicionesActivas; // fallos presentes ahora ("helada:1", "bomba:0", "agua")
+    QStringList m_alarmasPendientes;  // fallos nuevos que aún no se han mostrado
+    QString m_alarmaClave;            // fallo que muestra la alarma actual
+    QDateTime m_alarmaHora;
 
     QTimer m_loginTimer;
     QTimer m_relojTimer;

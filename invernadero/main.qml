@@ -78,6 +78,10 @@ Window {
             anchors.margins: 3
             z: 40
             visible: appCtrl.alarmaActiva
+            tituloAlarma: appCtrl.alarmaTitulo
+            lineaEstado: appCtrl.alarmaEstado
+            lineaCausa: appCtrl.alarmaCausa
+            mandosHelada: appCtrl.alarmaTipo === "helada"
             onResolveClicked: appCtrl.resolverAlarma()
         }
 

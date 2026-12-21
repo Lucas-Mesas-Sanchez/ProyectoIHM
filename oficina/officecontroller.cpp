@@ -1,9 +1,11 @@
 #include "officecontroller.h"
 #include <QVariantMap>
+#include <QLocale>
+#include <QSet>
 #include <algorithm>
 
-OfficeController::OfficeController(QObject *parent)
-    : QObject(parent)
+OfficeController::OfficeController(Simulador *simulador, QObject *parent)
+    : QObject(parent), m_sim(simulador)
 {
     m_toastTimer.setSingleShot(true);
     m_toastTimer.setInterval(2500);
@@ -56,16 +58,16 @@ OfficeController::OfficeController(QObject *parent)
         QVariantMap{{"h", "Ahora"}, {"t1", 18}, {"t2", 18}, {"t3", 19}}
     };
 
-    m_incidenciasActivas = {
-        QVariantMap{{"sev", "■ CRÍTICA"}, {"titulo", "Bomba averiada"},   {"lugar", "Inv. 1 · bomba 2"},  {"info", "16:31 · sin reconocer"},        {"crit", true}},
-        QVariantMap{{"sev", "▲ AVISO"},   {"titulo", "Sensor sin datos"}, {"lugar", "Inv. 3 · sector C"}, {"info", "15:58 · reconocida por Pablo"}, {"crit", false}}
-    };
-
     m_recsResumen = {
         QVariantMap{{"txt", "Reducir riego 25 → 18 min"}, {"lugar", "Inv. 3 · sector A"}, {"est", "Pendiente"},           {"bg", "#FEF3C7"}, {"fg", "#92400E"}},
         QVariantMap{{"txt", "Subir T. mínima a 8°C"},     {"lugar", "Inv. 2"},            {"est", "Aplicada · Carmen"},   {"bg", "#DCFCE7"}, {"fg", "#166534"}},
         QVariantMap{{"txt", "Extender mallas 12:00"},     {"lugar", "Inv. 1"},            {"est", "Descartada · Vicent"}, {"bg", "#F3F4F6"}, {"fg", "#4B5563"}}
     };
+
+    // Temperatura, humedad, sectores, estado e incidencias se sobrescriben con el simulador.
+    connect(m_sim, &Simulador::lecturasActualizadas, this, &OfficeController::actualizarDesdeSimulador);
+    connect(m_sim, &Simulador::estadoNavesChanged, this, &OfficeController::actualizarDesdeSimulador);
+    actualizarDesdeSimulador();
 
     // Datos de HistoryView
     m_histPuntos = {
@@ -277,4 +279,113 @@ void OfficeController::cancelarRecomendacion()
 {
     setRecEstadoEnvio("");
     mostrarToast("Edición cancelada");
+}
+// --- Simulador: estado actual de las naves e incidencias activas ---
+
+QString OfficeController::textoLectura(const QString &id, int decimales, const QString &unidad) const
+{
+    if (m_sim->disponible(id))
+        return QLocale(QLocale::Spanish, QLocale::Spain).toString(m_sim->lectura(id), 'f', decimales) + unidad;
+    return m_sim->estadoSensor(id) == "ANOMALO" ? "Anómala" : "Sin datos";
+}
+
+void OfficeController::actualizarDesdeSimulador()
+{
+    static const double UmbralHelada = 3.0; // °C, el mismo umbral que la alarma del panel
+    const QDateTime ahora = m_sim->ahora();
+    QVariantList naves, criticas, avisos;
+    QSet<QString> vistas;
+
+    // Registra la incidencia (con la hora en que apareció por primera vez).
+    auto incidencia = [&](const QString &clave, bool crit, const QString &titulo, const QString &lugar) {
+        vistas.insert(clave);
+        if (!m_incidenciaDesde.contains(clave)) m_incidenciaDesde.insert(clave, ahora);
+        const QVariantMap m{{"sev", crit ? "■ CRÍTICA" : "▲ AVISO"}, {"titulo", titulo}, {"lugar", lugar},
+                            {"info", m_incidenciaDesde.value(clave).toString("hh:mm") + " · activa"}, {"crit", crit}};
+        (crit ? criticas : avisos).append(m);
+    };
+
+    if (m_sim->corteAgua()) incidencia("agua", true, "Corte de agua", "Inv. 1, 2, 3");
+    for (const QString &id : {Simulador::idTempExterior(), Simulador::idHumExterior(), Simulador::idRadiacion()}) {
+        const QString est = m_sim->estadoSensor(id);
+        if (est != "OK")
+            incidencia(id + est, false, est == "ANOMALO" ? "Lectura anómala" : "Sensor sin datos", "Exterior · " + id);
+    }
+
+    for (int n = 0; n < m_naves.size() && n < Simulador::NumNaves; ++n) {
+        QVariantMap nave = m_naves[n].toMap();
+        const QString inv = QString("Inv. %1").arg(n + 1);
+        QString critica;
+
+        const QString idT = Simulador::idTempInterior(n);
+        if (m_sim->bombaAveriada(n)) {
+            critica = "bomba averiada";
+            incidencia(QString("bomba%1").arg(n), true, "Bomba averiada", inv);
+        }
+        if (m_sim->disponible(idT) && m_sim->lectura(idT) < UmbralHelada) {
+            if (critica.isEmpty()) critica = "riesgo de helada";
+            incidencia(QString("helada%1").arg(n), true, "Riesgo de helada", inv + " · " + textoLectura(idT, 1, "°C"));
+        }
+        if (critica.isEmpty() && m_sim->corteAgua()) critica = "corte de agua";
+
+        int problemas = 0;
+        QString ultimoProblema;
+        for (const QString &id : Simulador::idsNave(n)) {
+            const QString est = m_sim->estadoSensor(id);
+            if (est == "OK") continue;
+            ++problemas;
+            ultimoProblema = est == "ANOMALO" ? "lectura anómala" : "sensor sin datos";
+            const bool suelo = id.startsWith("S-H") && !id.startsWith("S-HR");
+            const QString lugar = inv + " · " + (suelo ? "sector " + id.right(1) : id);
+            incidencia(id + est, false, est == "ANOMALO" ? "Lectura anómala" : "Sensor sin datos", lugar);
+        }
+
+        // Estado de actuadores que reporta el simulador; el modo Auto/MANUAL sigue siendo dato de la nave.
+        const QVariantMap act = m_sim->naves().at(n).toMap();
+        const QString modo = nave["manual"].toBool() ? QString() : QString(" · Auto");
+        const int vent = act["ventanas"].toInt(), mallas = act["mallas"].toInt();
+        nave["vent"] = (vent > 0 ? QString("Abiertas %1%").arg(vent) : QString("Cerradas")) + modo;
+        nave["calef"] = (act["calefaccion"].toBool() ? QString("Encendida") : QString("Apagada")) + modo;
+        nave["mallas"] = (mallas > 0 ? QString("Extendidas %1%").arg(mallas) : QString("Recogidas")) + modo;
+
+        nave["temp"] = textoLectura(idT, 1, "°C");
+        nave["hum"] = textoLectura(Simulador::idHumInterior(n), 0, "%");
+        nave["crit"] = !critica.isEmpty();
+        nave["aviso"] = !critica.isEmpty() || problemas > 0;
+        nave["estado"] = !critica.isEmpty() ? "■ Crítica: " + critica
+                       : problemas == 1 ? "▲ Aviso: " + ultimoProblema
+                       : problemas > 1 ? QString("▲ Aviso: %1 sensores con incidencia").arg(problemas)
+                                       : QString("● Correcto");
+        QVariantList sectores;
+        for (int s = 0; s < Simulador::NumSectores; ++s) {
+            const QString id = Simulador::idHumSuelo(n, s);
+            sectores.append(QVariantMap{{"s", QString(QChar('A' + s))},
+                                        {"v", textoLectura(id, 0, "%")},
+                                        {"al", !m_sim->disponible(id)}});
+        }
+        nave["sec"] = sectores;
+        naves.append(nave);
+    }
+
+    // Una incidencia que desaparece y vuelve a aparecer cuenta desde la nueva aparición.
+    for (auto it = m_incidenciaDesde.begin(); it != m_incidenciaDesde.end();)
+        it = vistas.contains(it.key()) ? std::next(it) : m_incidenciaDesde.erase(it);
+
+    int exteriorMal = 0;
+    for (const QString &id : {Simulador::idTempExterior(), Simulador::idHumExterior(), Simulador::idRadiacion()})
+        exteriorMal += m_sim->disponible(id) ? 0 : 1;
+    const QString exterior = "Exterior: " + textoLectura(Simulador::idTempExterior(), 1, "°C")
+        + " · " + textoLectura(Simulador::idHumExterior(), 0, "% HR")
+        + " · " + textoLectura(Simulador::idRadiacion(), 0, " W/m²")
+        + (exteriorMal ? " · ▲ Revisar sensores" : " · ● Sensores OK");
+
+    const QVariantList incidencias = criticas + avisos; // críticas primero
+    m_horaActualizacion = ahora.toString("hh:mm:ss");
+    emit horaActualizacionChanged();
+    // Solo se notifica si algo cambió: así el Repeater del Dashboard no se reconstruye sin motivo.
+    if (naves == m_navesVivo && incidencias == m_incidenciasVivo && exterior == m_exteriorTexto) return;
+    m_navesVivo = naves;
+    m_incidenciasVivo = incidencias;
+    m_exteriorTexto = exterior;
+    emit navesChanged();
 }

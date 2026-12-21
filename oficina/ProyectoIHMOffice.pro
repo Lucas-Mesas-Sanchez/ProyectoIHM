@@ -6,6 +6,9 @@ SOURCES += \
 
 RESOURCES += qml.qrc
 
+# Simulador de sensores compartido con el panel
+include(../simulador/simulador.pri)
+
 # Additional import path used to resolve QML modules in Qt Creator's code model
 QML_IMPORT_PATH =
 

@@ -5,6 +5,25 @@ Rectangle{
     id:root
     color:"#C4C4C4"
 
+    // PIN también desde teclado físico (fila superior y teclado numérico):
+    // dígitos, Retroceso borra, Supr/Esc limpia, Intro entra. Mismas acciones que los botones.
+    focus: visible
+    onVisibleChanged: if (visible) forceActiveFocus()
+    Keys.onPressed: (event) => {
+        if (event.text.length === 1 && event.text >= "0" && event.text <= "9") {
+            appCtrl.agregarDigitoPin(event.text)
+        } else if (event.key === Qt.Key_Backspace) {
+            appCtrl.borrarDigitoPin()
+        } else if (event.key === Qt.Key_Delete || event.key === Qt.Key_Escape) {
+            appCtrl.limpiarPin()
+        } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+            appCtrl.intentarLogin()
+        } else {
+            return
+        }
+        event.accepted = true
+    }
+
     ColumnLayout{
         anchors.fill:parent
         anchors.margins:20

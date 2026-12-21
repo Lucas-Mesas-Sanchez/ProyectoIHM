@@ -87,7 +87,7 @@ Rectangle {
             color: "#3A3A3A"
             Text {
                 anchors.centerIn: parent
-                text: "EXTERIOR:  " + appCtrl.tempExt.toFixed(1) + "°C   |   " + appCtrl.humExt + "% HR   |   " + appCtrl.radExt + " W/m²"
+                text: appCtrl.exteriorTexto
                 font.pixelSize: 18
                 font.bold: true
                 color: appCtrl.tempExt <= 0 ? "#FFF200" : "#FFFFFF"
@@ -151,7 +151,7 @@ Rectangle {
                         Text { text: "Interior"; font.pixelSize: 16; color: "#333333" }
                         Text {
                             Layout.fillWidth: true
-                            text: modelData.temp.toFixed(1) + "°C"
+                            text: appCtrl.lecturasNaves[index].tempTexto
                             font.pixelSize: 52
                             fontSizeMode: Text.Fit
                             minimumPixelSize: 36

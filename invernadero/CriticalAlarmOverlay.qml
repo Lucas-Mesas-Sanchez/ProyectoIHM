@@ -8,6 +8,7 @@ Rectangle {
     property string tituloAlarma: "RIESGO DE HELADA"
     property string lineaEstado: "Invernadero 2  |  Temp Int: 2.4°C  |  Hora: 04:52"
     property string lineaCausa: "Causa: Temp Ext: -1.8°C  |  Acción: Cerrar ventanas y encender calefacción"
+    property bool mandosHelada: true // cerrar ventanas / encender calefacción solo tienen sentido en helada
 
     signal resolveClicked()
 
@@ -97,12 +98,14 @@ Rectangle {
                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: appCtrl.silenciarAlarma() }
                         }
                         Rectangle {
+                            visible: root.mandosHelada
                             Layout.fillWidth: true; Layout.preferredHeight: 82; radius: 20
                             color: appCtrl.alarmaVentanasCerradas ? "#34C759" : "#FFFFFF"; border.color: "#111111"; border.width: 2.5
                             Text { anchors.centerIn: parent; text: appCtrl.alarmaVentanasCerradas ? "✓ VENTANAS\nCERRADAS" : "CERRAR\nVENTANAS"; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 17; font.bold: true }
                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: appCtrl.cerrarVentanasAlarma() }
                         }
                         Rectangle {
+                            visible: root.mandosHelada
                             Layout.fillWidth: true; Layout.preferredHeight: 82; radius: 20
                             color: appCtrl.alarmaCalefaccionEncendida ? "#34C759" : "#FFFFFF"; border.color: "#111111"; border.width: 2.5
                             Text { anchors.centerIn: parent; text: appCtrl.alarmaCalefaccionEncendida ? "✓ CALEFACCIÓN\nENCENDIDA" : "ENCENDER\nCALEFACCIÓN"; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 17; font.bold: true }

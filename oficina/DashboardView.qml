@@ -16,12 +16,12 @@ Rectangle {
         RowLayout {
             Layout.fillWidth: true; spacing: 10
             Text { text: "Estado de las naves"; font.pixelSize: 20; font.bold: true }
-            Text { text: "Actualizado hace 5 s · 16:42"; font.pixelSize: 12; color: "#6B7280" }
+            Text { text: "Actualizado · " + officeCtrl.horaActualizacion; font.pixelSize: 12; color: "#6B7280" }
             Item { Layout.fillWidth: true }
             Rectangle {
                 Layout.preferredHeight: 30; Layout.preferredWidth: extTxt.implicitWidth + 20
                 radius: 6; color: "#FFFFFF"; border.color: "#D1D5DB"
-                Text { id: extTxt; anchors.centerIn: parent; text: "Exterior: 9,0°C · 72% HR · 310 W/m² · ● Sensor OK"; font.pixelSize: 12 }
+                Text { id: extTxt; anchors.centerIn: parent; text: officeCtrl.exteriorTexto; font.pixelSize: 12 }
             }
         }
 
@@ -41,7 +41,7 @@ Rectangle {
                             required property int index
                             required property var modelData
                             Layout.fillWidth: true; Layout.fillHeight: true; radius: 8; color: "#FFFFFF"
-                            border.color: modelData.aviso ? "#D97706" : "#D1D5DB"
+                            border.color: modelData.crit ? "#DC2626" : modelData.aviso ? "#D97706" : "#D1D5DB"
                             border.width: modelData.aviso ? 2 : 1
 
                             ColumnLayout {
@@ -54,8 +54,8 @@ Rectangle {
 
                                 Rectangle {
                                     Layout.fillWidth: true; Layout.preferredHeight: 24; radius: 4
-                                    color: modelData.aviso ? "#FEF3C7" : "#DCFCE7"
-                                    Text { anchors.verticalCenter: parent.verticalCenter; anchors.left: parent.left; anchors.leftMargin: 8; text: modelData.estado; font.pixelSize: 12; font.bold: true; color: modelData.aviso ? "#92400E" : "#166534" }
+                                    color: modelData.crit ? "#FEE2E2" : modelData.aviso ? "#FEF3C7" : "#DCFCE7"
+                                    Text { anchors.verticalCenter: parent.verticalCenter; anchors.left: parent.left; anchors.leftMargin: 8; text: modelData.estado; font.pixelSize: 12; font.bold: true; color: modelData.crit ? "#991B1B" : modelData.aviso ? "#92400E" : "#166534" }
                                 }
 
                                 RowLayout {
@@ -173,6 +173,7 @@ Rectangle {
                     ColumnLayout {
                         anchors.fill: parent; anchors.margins: 12; spacing: 8
                         Text { text: "Incidencias activas (" + officeCtrl.incidenciasActivas.length + ")"; font.pixelSize: 15; font.bold: true }
+                        Text { visible: officeCtrl.incidenciasActivas.length === 0; text: "● Sin incidencias activas"; font.pixelSize: 12; color: "#166534" }
 
                         Repeater {
                             model: officeCtrl.incidenciasActivas
