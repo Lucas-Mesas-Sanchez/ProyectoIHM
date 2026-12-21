@@ -10,31 +10,6 @@ Rectangle {
     signal openAlarms()
     signal openNewRec()
 
-    // Datos de ejemplo (sustituibles por C++)
-    readonly property var naves: [
-        { nombre: "Invernadero 1", cultivo: "Tomate",   estado: "● Correcto", aviso: false, temp: "18,4°C", hum: "68%", vent: "Cerradas · Auto",     calef: "Apagada · Auto", manual: false, mallas: "Recogidas · Auto",  sec: [{ s: "A", v: "34%", al: false }, { s: "B", v: "31%", al: false }, { s: "C", v: "33%", al: false }] },
-        { nombre: "Invernadero 2", cultivo: "Pimiento", estado: "▲ Aviso: fuera de rango", aviso: true, temp: "17,9°C", hum: "74%", vent: "Cerradas · Auto", calef: "Encendida",      manual: true,  mallas: "Recogidas · Auto",  sec: [{ s: "A", v: "22%", al: true  }, { s: "B", v: "30%", al: false }, { s: "C", v: "32%", al: false }] },
-        { nombre: "Invernadero 3", cultivo: "Tomate",   estado: "● Correcto", aviso: false, temp: "19,1°C", hum: "65%", vent: "Abiertas 20% · Auto", calef: "Apagada · Auto", manual: false, mallas: "Extendidas · Auto", sec: [{ s: "A", v: "41%", al: false }, { s: "B", v: "33%", al: false }, { s: "C", v: "Sin datos", al: true }] }
-    ]
-
-    readonly property var temp24h: [
-        { h: "16h", t1: 18, t2: 17, t3: 19 }, { h: "20h", t1: 16, t2: 15, t3: 17 },
-        { h: "00h", t1: 14, t2: 13, t3: 15 }, { h: "04h", t1: 13, t2: 12, t3: 14 },
-        { h: "08h", t1: 15, t2: 14, t3: 16 }, { h: "12h", t1: 21, t2: 20, t3: 22 },
-        { h: "Ahora", t1: 18, t2: 18, t3: 19 }
-    ]
-
-    readonly property var incidencias: [
-        { sev: "■ CRÍTICA", titulo: "Bomba averiada",  lugar: "Inv. 1 · bomba 2", info: "16:31 · sin reconocer",      crit: true },
-        { sev: "▲ AVISO",   titulo: "Sensor sin datos", lugar: "Inv. 3 · sector C", info: "15:58 · reconocida por Pablo", crit: false }
-    ]
-
-    readonly property var recs: [
-        { txt: "Reducir riego 25 → 18 min", lugar: "Inv. 3 · sector A", est: "Pendiente",          bg: "#FEF3C7", fg: "#92400E" },
-        { txt: "Subir T. mínima a 8°C",     lugar: "Inv. 2",            est: "Aplicada · Carmen",  bg: "#DCFCE7", fg: "#166534" },
-        { txt: "Extender mallas 12:00",     lugar: "Inv. 1",            est: "Descartada · Vicent", bg: "#F3F4F6", fg: "#4B5563" }
-    ]
-
     ColumnLayout {
         anchors.fill: parent; anchors.margins: 16; spacing: 12
 
@@ -61,7 +36,7 @@ Rectangle {
                     Layout.fillWidth: true; Layout.fillHeight: true; Layout.preferredHeight: 65; spacing: 12
 
                     Repeater {
-                        model: root.naves
+                        model: officeCtrl.naves
                         Rectangle {
                             required property int index
                             required property var modelData
@@ -167,7 +142,7 @@ Rectangle {
                         RowLayout {
                             Layout.fillWidth: true; Layout.fillHeight: true; spacing: 10
                             Repeater {
-                                model: root.temp24h
+                                model: officeCtrl.temp24h
                                 ColumnLayout {
                                     required property var modelData
                                     Layout.fillWidth: true; Layout.fillHeight: true; spacing: 2
@@ -197,10 +172,10 @@ Rectangle {
                     Layout.fillWidth: true; Layout.fillHeight: true; radius: 8; color: "#FFFFFF"; border.color: "#D1D5DB"
                     ColumnLayout {
                         anchors.fill: parent; anchors.margins: 12; spacing: 8
-                        Text { text: "Incidencias activas (2)"; font.pixelSize: 15; font.bold: true }
+                        Text { text: "Incidencias activas (" + officeCtrl.incidenciasActivas.length + ")"; font.pixelSize: 15; font.bold: true }
 
                         Repeater {
-                            model: root.incidencias
+                            model: officeCtrl.incidenciasActivas
                             Rectangle {
                                 required property var modelData
                                 Layout.fillWidth: true; Layout.preferredHeight: 74; radius: 6
@@ -231,7 +206,7 @@ Rectangle {
                         Text { text: "Recomendaciones enviadas"; font.pixelSize: 15; font.bold: true }
 
                         Repeater {
-                            model: root.recs
+                            model: officeCtrl.recsResumen
                             Rectangle {
                                 required property var modelData
                                 Layout.fillWidth: true; Layout.preferredHeight: 54; radius: 6; color: "#F9FAFB"; border.color: "#E5E7EB"

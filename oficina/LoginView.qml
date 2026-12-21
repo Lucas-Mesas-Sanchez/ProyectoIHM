@@ -5,9 +5,6 @@ Rectangle {
     id: root
     color: "#F2F4F7"
 
-    signal loginOk(string nombre)
-    property bool errorVisible: false
-
     Rectangle {
         width: 400
         height: col.implicitHeight + 56
@@ -34,7 +31,7 @@ Rectangle {
                     anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10
                     verticalAlignment: TextInput.AlignVCenter
                     text: "mruiz"; font.pixelSize: 14
-                    onTextEdited: root.errorVisible = false
+                    onTextEdited: officeCtrl.loginErrorVisible = false
                 }
             }
 
@@ -47,13 +44,13 @@ Rectangle {
                     anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10
                     verticalAlignment: TextInput.AlignVCenter
                     text: "1234"; echoMode: TextInput.Password; font.pixelSize: 14
-                    onTextEdited: root.errorVisible = false
+                    onTextEdited: officeCtrl.loginErrorVisible = false
                 }
             }
 
             // Solo aparece si fallan las credenciales (CU11a: prueba con vacío o "error")
             Rectangle {
-                visible: root.errorVisible
+                visible: officeCtrl.loginErrorVisible
                 Layout.fillWidth: true; Layout.preferredHeight: 34; radius: 6
                 color: "#FEF2F2"; border.color: "#FCA5A5"
                 Text {
@@ -69,14 +66,7 @@ Rectangle {
                 Text { anchors.centerIn: parent; text: "Entrar"; font.pixelSize: 14; font.bold: true; color: "#FFFFFF" }
                 MouseArea {
                     anchors.fill: parent; cursorShape: Qt.PointingHandCursor
-                    onClicked: {
-                        if (userIn.text.trim() === "" || passIn.text === "" || passIn.text === "error") {
-                            root.errorVisible = true
-                        } else {
-                            root.errorVisible = false
-                            root.loginOk(userIn.text === "mruiz" ? "Marta Ruiz" : userIn.text)
-                        }
-                    }
+                    onClicked: officeCtrl.intentarLogin(userIn.text, passIn.text)
                 }
             }
 
