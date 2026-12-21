@@ -1,0 +1,5 @@
+<RCC>
+    <qresource prefix="/simulador">
+        <file>SimuladorVentana.qml</file>
+    </qresource>
+</RCC>
