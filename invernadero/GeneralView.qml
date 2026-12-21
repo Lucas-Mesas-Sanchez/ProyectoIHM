@@ -5,27 +5,11 @@ Rectangle {
     id: root
     color: "#C4C4C4"
 
-    property string operario: "CARLOS G."
     property int pendientesRec: 0
-    property date ahora: new Date()
-    readonly property string fechaHora: Qt.formatDateTime(ahora, "dd MMM yyyy  hh:mm").toUpperCase()
-    property real tempExt: -1.8
-    property int humExt: 82
-    property int radExt: 0
-
-    property var navesData: [
-        { nombre: "INVERNADERO 1", cultivo: "Tomate",   estado: "OK",    temp: 20.3, calefaccion: true,  mallas: 0 },
-        { nombre: "INVERNADERO 2", cultivo: "Tomate",   estado: "AVISO", temp: 2.4,  calefaccion: false, mallas: 0 },
-        { nombre: "INVERNADERO 3", cultivo: "Pimiento", estado: "OK",    temp: 20.3, calefaccion: true,  mallas: 0 }
-    ]
-
-    onVisibleChanged: if (visible) ahora = new Date()
-    Timer { interval: 15000; running: root.visible; repeat: true; onTriggered: root.ahora = new Date() }
 
     signal selectNave(int index)
     signal openRecommendations()
     signal logout()
-    signal triggerAlarmTest()
 
     ColumnLayout {
         anchors.fill: parent
@@ -43,7 +27,7 @@ Rectangle {
                 spacing: 12
 
                 Text {
-                    text: root.operario
+                    text: appCtrl.operarioActivo
                     font.pixelSize: 20
                     font.bold: true
                     color: "#FFFFFF"
@@ -70,7 +54,7 @@ Rectangle {
                 }
 
                 Item { Layout.fillWidth: true }
-                Text { text: root.fechaHora; font.pixelSize: 15; font.bold: true; color: "#FFFFFF" }
+                Text { text: appCtrl.fechaHora; font.pixelSize: 15; font.bold: true; color: "#FFFFFF" }
 
                 Rectangle {
                     Layout.preferredWidth: 130
@@ -80,7 +64,7 @@ Rectangle {
                     border.color: "#111111"
                     border.width: 1.5
                     Text { anchors.centerIn: parent; text: "TEST ALARMA"; font.pixelSize: 14; font.bold: true; color: "#FFFFFF" }
-                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.triggerAlarmTest() }
+                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: appCtrl.dispararAlarmaTest() }
                 }
 
                 Rectangle {
@@ -103,10 +87,10 @@ Rectangle {
             color: "#3A3A3A"
             Text {
                 anchors.centerIn: parent
-                text: "EXTERIOR:  " + root.tempExt.toFixed(1) + "°C   |   " + root.humExt + "% HR   |   " + root.radExt + " W/m²"
+                text: "EXTERIOR:  " + appCtrl.tempExt.toFixed(1) + "°C   |   " + appCtrl.humExt + "% HR   |   " + appCtrl.radExt + " W/m²"
                 font.pixelSize: 18
                 font.bold: true
-                color: root.tempExt <= 0 ? "#FFF200" : "#FFFFFF"
+                color: appCtrl.tempExt <= 0 ? "#FFF200" : "#FFFFFF"
             }
         }
 
@@ -117,7 +101,7 @@ Rectangle {
             spacing: 20
 
             Repeater {
-                model: root.navesData
+                model: appCtrl.navesList
 
                 Rectangle {
                     required property int index

@@ -1,40 +1,23 @@
 import QtQuick
 import QtQuick.Layouts
 
-Rectangle {
-    id: root
-    color: "#C4C4C4"
+Rectangle{
+    id:root
+    color:"#C4C4C4"
 
-    signal loginSuccess(string nombreOperario)
-    signal triggerAlarmTest()
-
-    property int operarioIndex: 0
-    property string codigoPin: ""
-    readonly property var operarios: ["CARLOS G.", "CARMEN S.", "VICENT"]
-
-    Timer {
-        id: loginTimer
-        interval: 150
-        onTriggered: {
-            var nombre = root.operarios[root.operarioIndex]
-            root.codigoPin = ""
-            root.loginSuccess(nombre)
-        }
-    }
-
-    ColumnLayout {
-        anchors.fill: parent
-        anchors.margins: 20
+    ColumnLayout{
+        anchors.fill:parent
+        anchors.margins:20
         anchors.bottomMargin: 10
         spacing: 10
 
-        RowLayout {
+        RowLayout{
             Layout.fillWidth: true
             Layout.fillHeight: true
             spacing: 28
 
-            // OPERARIOS
-            Rectangle {
+            //Operarios disponibles
+            Rectangle{
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 radius: 30
@@ -42,25 +25,25 @@ Rectangle {
                 border.color: "#666666"
                 border.width: 1.5
 
-                ColumnLayout {
-                    anchors.fill: parent
+                ColumnLayout{
+                    anchors.fill:parent
                     anchors.margins: 26
                     spacing: 18
 
-                    Text {
+                    Text{
                         text: "OPERARIOS"
                         font.pixelSize: 26
                         font.bold: true
-                        Layout.alignment: Qt.AlignHCenter
+                        Layout.alignment: Qt.AlignCenter
                     }
 
-                    Repeater {
-                        model: root.operarios
+                    Repeater{
+                        model: appCtrl.operarios
 
-                        Rectangle {
+                        Rectangle{
                             required property int index
                             required property string modelData
-                            property bool sel: root.operarioIndex === index
+                            property bool sel: appCtrl.operarioIndex === index
 
                             Layout.fillWidth: true
                             Layout.preferredHeight: 82
@@ -69,17 +52,17 @@ Rectangle {
                             border.color: "#111111"
                             border.width: sel ? 3 : 1.5
 
-                            RowLayout {
+                            RowLayout{
                                 anchors.fill: parent
                                 anchors.margins: 20
                                 spacing: 14
 
-                                Rectangle {
+                                Rectangle{
                                     Layout.preferredWidth: 40
                                     Layout.preferredHeight: 40
                                     radius: 20
                                     color: "#2B4C7E"
-                                    Text {
+                                    Text{
                                         anchors.centerIn: parent
                                         text: modelData.charAt(0)
                                         color: "#FFFFFF"
@@ -88,7 +71,7 @@ Rectangle {
                                     }
                                 }
 
-                                Text {
+                                Text{
                                     text: modelData
                                     font.pixelSize: 23
                                     font.weight: Font.Medium
@@ -97,23 +80,23 @@ Rectangle {
                                     horizontalAlignment: Text.AlignHCenter
                                 }
 
-                                Item { Layout.preferredWidth: 40 }
+                                Item{ Layout.preferredWidth: 40}
                             }
 
-                            MouseArea {
-                                anchors.fill: parent
+                            MouseArea{
+                                anchors.fill:parent
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: { loginTimer.stop(); root.operarioIndex = index; root.codigoPin = "" }
+                                onClicked: appCtrl.operarioIndex = index
                             }
                         }
                     }
 
-                    Item { Layout.fillHeight: true }
+                    Item{ Layout.fillHeight: true}
                 }
             }
 
-            // PIN
-            Rectangle {
+            //PIN
+            Rectangle{
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 radius: 30
@@ -121,64 +104,66 @@ Rectangle {
                 border.color: "#666666"
                 border.width: 1.5
 
-                ColumnLayout {
-                    anchors.fill: parent
+                ColumnLayout{
+                    anchors.fill:parent
                     anchors.margins: 22
                     spacing: 12
 
-                    Text {
+                    Text{
                         text: "PIN"
                         font.pixelSize: 26
                         font.bold: true
                         Layout.alignment: Qt.AlignHCenter
                     }
 
-                    RowLayout {
+                    RowLayout{
                         Layout.alignment: Qt.AlignHCenter
                         spacing: 14
 
-                        Repeater {
+                        Repeater{
                             model: 4
-                            Rectangle {
+                            Rectangle{
                                 required property int index
                                 Layout.preferredWidth: 74
                                 Layout.preferredHeight: 64
                                 radius: 10
                                 color: "#C6C6C6"
                                 border.color: "#111111"
-                                border.width: root.codigoPin.length === index ? 2.5 : 1.5
-                                Rectangle {
+                                border.width: appCtrl.codigoPin.length === index ? 2.5: 1.5
+                                Rectangle{
                                     anchors.centerIn: parent
-                                    width: 22; height: 22; radius: 11
+                                    width: 22
+                                    height: 22
+                                    radius: 11
                                     color: "#000000"
-                                    visible: index < root.codigoPin.length
+                                    visible: index < appCtrl.codigoPin.length
                                 }
                             }
                         }
                     }
 
-                    Text {
+                    Text{
                         Layout.alignment: Qt.AlignHCenter
                         text: "Prototipo: cualquier PIN de 4 dígitos"
                         font.pixelSize: 13
                         color: "#555555"
                     }
 
-                    GridLayout {
+                    GridLayout{
                         Layout.fillWidth: true
                         Layout.fillHeight: true
                         columns: 3
                         rowSpacing: 10
                         columnSpacing: 14
 
-                        Repeater {
+                        Repeater{
                             model: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "BORRAR", "0", "OK"]
 
-                            Rectangle {
+                            Rectangle{
                                 required property string modelData
-                                property bool esOk: modelData === "OK"
-                                property bool esBorrar: modelData === "BORRAR"
-                                property bool okActivo: !esOk || root.codigoPin.length === 4
+                                property bool esOk: modelData == "OK"
+                                property bool esBorrar: modelData == "BORRAR"
+                                property bool okActivo: !esOk ||appCtrl.codigoPin.length === 4
 
                                 Layout.fillWidth: true
                                 Layout.fillHeight: true
@@ -186,34 +171,31 @@ Rectangle {
                                 radius: 16
                                 border.color: "#111111"
                                 border.width: km.pressed ? 2.5 : 1.5
-                                color: esOk ? (okActivo ? "#34C759" : "#B8D9BF")
-                                     : (esBorrar ? "#FBB03B" : (km.pressed ? "#38AEE6" : "#5CC6F7"))
+                                color: esOk ? (okActivo ? "#34C759" : "#B8D9BF") : (esBorrar ? "#FBB03B" : (km.pressed ? "#38AEE6" : "#5CC6F7"))
 
-                                Text {
-                                    anchors.centerIn: parent
-                                    text: modelData
-                                    font.pixelSize: esBorrar ? 16 : 24
-                                    font.bold: true
-                                    color: (esOk && !okActivo) ? "#4A5D4E" : "#111111"
+                                Text{
+                                   anchors.centerIn: parent
+                                   text: modelData
+                                   font.pixelSize: esBorrar ? 16 : 24
+                                   font.bold: true
+                                   color: (esOk && !okActivo) ? "#4A5D4E" : "#111111"
                                 }
 
-                                MouseArea {
+                                MouseArea{
                                     id: km
                                     anchors.fill: parent
                                     cursorShape: Qt.PointingHandCursor
-                                    enabled: okActivo && (!loginTimer.running || esBorrar)
+                                    enabled: okActivo
                                     onClicked: {
-                                        if (esBorrar) {
-                                            loginTimer.stop()
-                                            root.codigoPin = root.codigoPin.slice(0, -1)
-                                        } else if (esOk) {
-                                            loginTimer.restart()
-                                        } else if (root.codigoPin.length < 4) {
-                                            root.codigoPin += modelData
-                                            if (root.codigoPin.length === 4) loginTimer.restart()
+                                        if(esBorrar){
+                                            appCtrl.borrarDigitoPin()
+                                        }else if (esOk){
+                                            appCtrl.intentarLogin()
+                                        }else{
+                                            appCtrl.agregarDigitoPin(modelData)
                                         }
                                     }
-                                    onPressAndHold: if (esBorrar) { loginTimer.stop(); root.codigoPin = "" }
+                                    onPressAndHold: if(esBorrar) appCtrl.limpiarPin()
                                 }
                             }
                         }
@@ -222,34 +204,35 @@ Rectangle {
             }
         }
 
-        // Franja separada (sin solaparse con OPERARIOS)
-        RowLayout {
+        RowLayout{
             Layout.fillWidth: true
             Layout.preferredHeight: 36
 
-            Rectangle {
+            Rectangle{
                 Layout.preferredWidth: 180
                 Layout.preferredHeight: 34
                 radius: 12
                 color: "#E02410"
                 border.color: "#111111"
                 border.width: 1.5
-                Text {
+
+                Text{
                     anchors.centerIn: parent
                     text: "TEST: Simular Alarma"
                     font.pixelSize: 13
                     font.bold: true
                     color: "#FFFFFF"
                 }
-                MouseArea {
+
+                MouseArea{
                     anchors.fill: parent
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: root.triggerAlarmTest()
+                    onClicked: appCtrl.dispararAlarmaTest()
                 }
             }
 
-            Item { Layout.fillWidth: true }
-            Text { text: "BORRAR: -1 dígito · Mantén: limpiar"; font.pixelSize: 12; color: "#333333" }
+            Item{ Layout.fillWidth: true}
+            Text{text: "BORRAR: -1 dígito · Mantén: Limpiar"; font.pixelSize: 12; color: "#333333"}
         }
     }
 }

@@ -9,17 +9,18 @@ Rectangle {
     property string lineaEstado: "Invernadero 2  |  Temp Int: 2.4°C  |  Hora: 04:52"
     property string lineaCausa: "Causa: Temp Ext: -1.8°C  |  Acción: Cerrar ventanas y encender calefacción"
 
-    property bool silenciada: false
-    property bool ventanasCerradas: false
-    property bool calefaccionEncendida: false
-    readonly property bool puedeResolver: silenciada || ventanasCerradas || calefaccionEncendida
-
-    onSilenciadaChanged: if (silenciada) redFrame.color = "#E02410"
-    onVisibleChanged: if (visible) { silenciada = false; ventanasCerradas = false; calefaccionEncendida = false; redFrame.color = "#E02410" }
-
     signal resolveClicked()
 
     MouseArea { anchors.fill: parent }
+
+    Connections {
+        target: appCtrl
+        function onAlarmaChanged() {
+            if (appCtrl.alarmaSilenciada || !appCtrl.alarmaActiva) {
+                redFrame.color = "#E02410"
+            }
+        }
+    }
 
     RowLayout {
         anchors.top: parent.top; anchors.left: parent.left; anchors.right: parent.right
@@ -27,18 +28,18 @@ Rectangle {
         height: 46; z: 5; spacing: 12
 
         Text {
-            text: root.silenciada ? "ALARMA SILENCIADA" : "SONIDO SIMULADO ACTIVO (≥ 75 dB)"
-            font.pixelSize: 14; font.bold: true; color: root.silenciada ? "#444444" : "#E02410"
+            text: appCtrl.alarmaSilenciada ? "ALARMA SILENCIADA" : "SONIDO SIMULADO ACTIVO (≥ 75 dB)"
+            font.pixelSize: 14; font.bold: true; color: appCtrl.alarmaSilenciada ? "#444444" : "#E02410"
         }
         Item { Layout.fillWidth: true }
-        Text { visible: !root.puedeResolver; text: "Silencia o actúa para resolver"; font.pixelSize: 13; font.italic: true; color: "#555555" }
+        Text { visible: !appCtrl.puedeResolverAlarma; text: "Silencia o actúa para resolver"; font.pixelSize: 13; font.italic: true; color: "#555555" }
 
         Rectangle {
             Layout.preferredWidth: 214; Layout.preferredHeight: 46; radius: 14
-            color: root.puedeResolver ? "#1C5CF2" : "#A8B8E0"
-            border.color: root.puedeResolver ? "#111111" : "#666666"; border.width: 1.5
-            Text { anchors.centerIn: parent; text: "RESOLVER ALARMA →"; font.pixelSize: 15; font.bold: true; color: root.puedeResolver ? "#FFFFFF" : "#3E4A66" }
-            MouseArea { anchors.fill: parent; enabled: root.puedeResolver; cursorShape: Qt.PointingHandCursor; onClicked: root.resolveClicked() }
+            color: appCtrl.puedeResolverAlarma ? "#1C5CF2" : "#A8B8E0"
+            border.color: appCtrl.puedeResolverAlarma ? "#111111" : "#666666"; border.width: 1.5
+            Text { anchors.centerIn: parent; text: "RESOLVER ALARMA →"; font.pixelSize: 15; font.bold: true; color: appCtrl.puedeResolverAlarma ? "#FFFFFF" : "#3E4A66" }
+            MouseArea { anchors.fill: parent; enabled: appCtrl.puedeResolverAlarma; cursorShape: Qt.PointingHandCursor; onClicked: root.resolveClicked() }
         }
     }
 
@@ -50,7 +51,7 @@ Rectangle {
         radius: 50; color: "#E02410"
 
         SequentialAnimation on color {
-            running: root.visible && !root.silenciada
+            running: root.visible && !appCtrl.alarmaSilenciada
             loops: Animation.Infinite
             ColorAnimation { from: "#E02410"; to: "#B51505"; duration: 550 }
             ColorAnimation { from: "#B51505"; to: "#E02410"; duration: 550 }
@@ -91,21 +92,21 @@ Rectangle {
                         Layout.fillWidth: true; spacing: 20
                         Rectangle {
                             Layout.fillWidth: true; Layout.preferredHeight: 82; radius: 20
-                            color: root.silenciada ? "#A8A8A8" : "#C6C6C6"; border.color: "#111111"; border.width: 2.5
-                            Text { anchors.centerIn: parent; text: root.silenciada ? "✓ SILENCIADA" : "RECONOCER Y\nSILENCIAR"; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 17; font.bold: true }
-                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.silenciada = true }
+                            color: appCtrl.alarmaSilenciada ? "#A8A8A8" : "#C6C6C6"; border.color: "#111111"; border.width: 2.5
+                            Text { anchors.centerIn: parent; text: appCtrl.alarmaSilenciada ? "✓ SILENCIADA" : "RECONOCER Y\nSILENCIAR"; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 17; font.bold: true }
+                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: appCtrl.silenciarAlarma() }
                         }
                         Rectangle {
                             Layout.fillWidth: true; Layout.preferredHeight: 82; radius: 20
-                            color: root.ventanasCerradas ? "#34C759" : "#FFFFFF"; border.color: "#111111"; border.width: 2.5
-                            Text { anchors.centerIn: parent; text: root.ventanasCerradas ? "✓ VENTANAS\nCERRADAS" : "CERRAR\nVENTANAS"; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 17; font.bold: true }
-                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.ventanasCerradas = true }
+                            color: appCtrl.alarmaVentanasCerradas ? "#34C759" : "#FFFFFF"; border.color: "#111111"; border.width: 2.5
+                            Text { anchors.centerIn: parent; text: appCtrl.alarmaVentanasCerradas ? "✓ VENTANAS\nCERRADAS" : "CERRAR\nVENTANAS"; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 17; font.bold: true }
+                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: appCtrl.cerrarVentanasAlarma() }
                         }
                         Rectangle {
                             Layout.fillWidth: true; Layout.preferredHeight: 82; radius: 20
-                            color: root.calefaccionEncendida ? "#34C759" : "#FFFFFF"; border.color: "#111111"; border.width: 2.5
-                            Text { anchors.centerIn: parent; text: root.calefaccionEncendida ? "✓ CALEFACCIÓN\nENCENDIDA" : "ENCENDER\nCALEFACCIÓN"; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 17; font.bold: true }
-                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.calefaccionEncendida = true }
+                            color: appCtrl.alarmaCalefaccionEncendida ? "#34C759" : "#FFFFFF"; border.color: "#111111"; border.width: 2.5
+                            Text { anchors.centerIn: parent; text: appCtrl.alarmaCalefaccionEncendida ? "✓ CALEFACCIÓN\nENCENDIDA" : "ENCENDER\nCALEFACCIÓN"; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 17; font.bold: true }
+                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: appCtrl.encenderCalefaccionAlarma() }
                         }
                     }
                 }

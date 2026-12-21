@@ -5,40 +5,12 @@ Rectangle {
     id: root
     color: "#C4C4C4"
 
-    property bool soloPendientes: false
     property int descartarIndex: -1
     property int descartarToken: 0
 
-    property var recomendaciones: [
-        { autor: "De: Marta Ruiz (Oficina) - 14/12", texto: "INV 2 - Sector B. Reducir riego a 20 min por exceso de humedad", naveIndex: 1, sectorIndex: 1, destino: 3, estado: "PENDIENTE" },
-        { autor: "De: Marta Ruiz (Oficina) - 14/12", texto: "INV 2. Aumentar consigna de temperatura nocturna a 16°C", naveIndex: 1, sectorIndex: 0, destino: 2, estado: "PENDIENTE" }
-    ]
-
-    readonly property int pendientesCount: {
-        var n = 0
-        for (var i = 0; i < recomendaciones.length; i++) {
-            if (recomendaciones[i].estado === "PENDIENTE") n++
-        }
-        return n
-    }
-
-    readonly property var visibles: {
-        var out = []
-        for (var i = 0; i < recomendaciones.length; i++) {
-            var r = recomendaciones[i]
-            if (!soloPendientes || r.estado === "PENDIENTE") {
-                out.push({ origIndex: i, autor: r.autor, texto: r.texto, naveIndex: r.naveIndex, sectorIndex: r.sectorIndex, destino: r.destino, estado: r.estado })
-            }
-        }
-        return out
-    }
-
     onDescartarTokenChanged: {
-        if (descartarIndex < 0 || descartarIndex >= recomendaciones.length) return
-        var c = recomendaciones.slice()
-        var o = c[descartarIndex]
-        c[descartarIndex] = { autor: o.autor, texto: o.texto, naveIndex: o.naveIndex, sectorIndex: o.sectorIndex, destino: o.destino, estado: "DESCARTADA" }
-        recomendaciones = c
+        if (descartarIndex < 0) return
+        appCtrl.descartarRecomendacion(descartarIndex)
         descartarIndex = -1
         actionFeedback("Recomendación descartada")
     }
@@ -64,7 +36,7 @@ Rectangle {
                 ColumnLayout {
                     Layout.fillWidth: true; spacing: 0
                     Text { text: "Recomendaciones"; font.pixelSize: 22; font.bold: true; color: "#FFFFFF" }
-                    Text { text: root.pendientesCount + " pendientes"; font.pixelSize: 13; color: "#E5E5E5" }
+                    Text { text: appCtrl.pendientesCount + " pendientes"; font.pixelSize: 13; color: "#E5E5E5" }
                 }
 
                 Rectangle {
@@ -74,17 +46,17 @@ Rectangle {
                         anchors.fill: parent; spacing: 0
                         Rectangle {
                             Layout.fillWidth: true; Layout.fillHeight: true; radius: 12
-                            color: !root.soloPendientes ? "#5CC6F7" : "transparent"
-                            border.color: !root.soloPendientes ? "#111111" : "transparent"; border.width: 1.5
+                            color: !appCtrl.soloPendientes ? "#5CC6F7" : "transparent"
+                            border.color: !appCtrl.soloPendientes ? "#111111" : "transparent"; border.width: 1.5
                             Text { anchors.centerIn: parent; text: "TODAS"; font.pixelSize: 14; font.bold: true }
-                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.soloPendientes = false }
+                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: appCtrl.soloPendientes = false }
                         }
                         Rectangle {
                             Layout.fillWidth: true; Layout.fillHeight: true; radius: 12
-                            color: root.soloPendientes ? "#FBB03B" : "transparent"
-                            border.color: root.soloPendientes ? "#111111" : "transparent"; border.width: 1.5
+                            color: appCtrl.soloPendientes ? "#FBB03B" : "transparent"
+                            border.color: appCtrl.soloPendientes ? "#111111" : "transparent"; border.width: 1.5
                             Text { anchors.centerIn: parent; text: "PENDIENTES"; font.pixelSize: 14; font.bold: true }
-                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.soloPendientes = true }
+                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: appCtrl.soloPendientes = true }
                         }
                     }
                 }
@@ -116,18 +88,18 @@ Rectangle {
                 spacing: 20
 
                 Rectangle {
-                    visible: root.visibles.length === 0
+                    visible: appCtrl.recomendacionesVisibles.length === 0
                     Layout.fillWidth: true; Layout.preferredHeight: 160; radius: 26
                     color: "#FFFFFF"; border.color: "#111111"; border.width: 1.5
                     Text {
                         anchors.centerIn: parent
-                        text: root.soloPendientes ? "✓ No hay recomendaciones pendientes" : "Sin recomendaciones"
+                        text: appCtrl.soloPendientes ? "✓ No hay recomendaciones pendientes" : "Sin recomendaciones"
                         font.pixelSize: 21; font.bold: true; color: "#333333"
                     }
                 }
 
                 Repeater {
-                    model: root.visibles
+                    model: appCtrl.recomendacionesVisibles
 
                     Rectangle {
                         required property var modelData
@@ -169,11 +141,7 @@ Rectangle {
                                     MouseArea {
                                         anchors.fill: parent; cursorShape: Qt.PointingHandCursor
                                         onClicked: {
-                                            var idx = modelData.origIndex
-                                            var c = root.recomendaciones.slice()
-                                            var o = c[idx]
-                                            c[idx] = { autor: o.autor, texto: o.texto, naveIndex: o.naveIndex, sectorIndex: o.sectorIndex, destino: o.destino, estado: "APLICADA" }
-                                            root.recomendaciones = c
+                                            appCtrl.marcarRecomendacionAplicada(modelData.origIndex)
                                             root.actionFeedback("Recomendación aplicada")
                                         }
                                     }
@@ -197,11 +165,7 @@ Rectangle {
                                     MouseArea {
                                         anchors.fill: parent; cursorShape: Qt.PointingHandCursor
                                         onClicked: {
-                                            var idx = modelData.origIndex
-                                            var c = root.recomendaciones.slice()
-                                            var o = c[idx]
-                                            c[idx] = { autor: o.autor, texto: o.texto, naveIndex: o.naveIndex, sectorIndex: o.sectorIndex, destino: o.destino, estado: "PENDIENTE" }
-                                            root.recomendaciones = c
+                                            appCtrl.restaurarRecomendacion(modelData.origIndex)
                                             root.actionFeedback("Recomendación restaurada")
                                         }
                                     }

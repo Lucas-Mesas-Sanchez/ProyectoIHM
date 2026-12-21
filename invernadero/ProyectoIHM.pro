@@ -1,6 +1,9 @@
 QT += quick
 
+CONFIG += c++17
+
 SOURCES += \
+        appcontroller.cpp \
         main.cpp
 
 RESOURCES += qml.qrc
@@ -15,3 +18,6 @@ QML_DESIGNER_IMPORT_PATH =
 qnx: target.path = /tmp/$${TARGET}/bin
 else: unix:!android: target.path = /opt/$${TARGET}/bin
 !isEmpty(target.path): INSTALLS += target
+
+HEADERS += \
+    appcontroller.h

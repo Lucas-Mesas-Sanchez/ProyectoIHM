@@ -5,94 +5,19 @@ Rectangle {
     id: root
     color: "#C4C4C4"
 
-    property int naveIndex: 1
-    property int sectorIndex: 1
-
-    property var invernaderos: [
-        { titulo: "INV. 1 - Tomate", sectores: [
-            { id: "A", nombre: "SECTOR A", humMin: 40, humActual: 50, humMax: 60, valvulaAbierta: false, proximoRiego: "02:30h", riegoMin: 15, cosechaKg: 980 },
-            { id: "B", nombre: "SECTOR B", humMin: 38, humActual: 46, humMax: 58, valvulaAbierta: false, proximoRiego: "03:00h", riegoMin: 20, cosechaKg: 1050 },
-            { id: "C", nombre: "SECTOR C", humMin: 45, humActual: 55, humMax: 65, valvulaAbierta: false, proximoRiego: "03:30h", riegoMin: 15, cosechaKg: 890 }
-        ]},
-        { titulo: "INV. 2 - Tomate", sectores: [
-            { id: "A", nombre: "SECTOR A", humMin: 30, humActual: 40, humMax: 52, valvulaAbierta: false, proximoRiego: "02:15h", riegoMin: 20, cosechaKg: 1120 },
-            { id: "B", nombre: "SECTOR B", humMin: 34, humActual: 44, humMax: 55, valvulaAbierta: true,  proximoRiego: "01:45h", riegoMin: 25, cosechaKg: 1200 },
-            { id: "C", nombre: "SECTOR C", humMin: 42, humActual: 52, humMax: 64, valvulaAbierta: false, proximoRiego: "04:00h", riegoMin: 15, cosechaKg: 940 }
-        ]},
-        { titulo: "INV. 3 - Pimiento", sectores: [
-            { id: "A", nombre: "SECTOR A", humMin: 48, humActual: 60, humMax: 72, valvulaAbierta: false, proximoRiego: "03:10h", riegoMin: 15, cosechaKg: 760 },
-            { id: "B", nombre: "SECTOR B", humMin: 46, humActual: 58, humMax: 68, valvulaAbierta: false, proximoRiego: "03:40h", riegoMin: 15, cosechaKg: 810 },
-            { id: "C", nombre: "SECTOR C", humMin: 50, humActual: 63, humMax: 75, valvulaAbierta: false, proximoRiego: "04:10h", riegoMin: 10, cosechaKg: 720 }
-        ]}
-    ]
-
-    readonly property var naveActual: invernaderos[naveIndex]
-    readonly property var sectoresList: naveActual ? naveActual.sectores : []
-    readonly property var sectorData: sectoresList[sectorIndex]
-    readonly property string sectorNombre: sectorData ? sectorData.nombre : ""
-
-    property bool editValvula: true
-    property int editRiego: 25
-    property int editCosecha: 1200
-    property var pendiente: null
-
-    property int descartarToken: 0
-    property int aplicarToken: 0
-
-    readonly property bool cambioRiego: sectorData && (editValvula !== sectorData.valvulaAbierta || editRiego !== sectorData.riegoMin)
-    readonly property bool cambioCosecha: sectorData && editCosecha !== sectorData.cosechaKg
-    readonly property bool hayCambios: cambioRiego || cambioCosecha
-
-    readonly property string resumenCambios: {
-        if (!sectorData) return ""
-        var p = []
-        if (editValvula !== sectorData.valvulaAbierta) p.push("Válvula")
-        if (editRiego !== sectorData.riegoMin) p.push("Riego")
-        if (editCosecha !== sectorData.cosechaKg) p.push("Cosecha")
-        return p.length ? "Pendiente: " + p.join(" · ") : "Sin cambios pendientes"
-    }
-
-    onSectorDataChanged: {
-        if (!sectorData) return
-        editValvula = sectorData.valvulaAbierta
-        editRiego = sectorData.riegoMin
-        editCosecha = sectorData.cosechaKg
-        if (cosechaInput) { cosechaInput.focus = false; cosechaInput.text = String(editCosecha) }
-        if (humCanvas) humCanvas.requestPaint()
-    }
-
-    onDescartarTokenChanged: {
-        pendiente = null
-        if (!sectorData) return
-        editValvula = sectorData.valvulaAbierta
-        editRiego = sectorData.riegoMin
-        editCosecha = sectorData.cosechaKg
-        if (cosechaInput) { cosechaInput.focus = false; cosechaInput.text = String(editCosecha) }
-    }
-
-    onAplicarTokenChanged: {
-        if (!pendiente || !sectorData) return
-        var invs = invernaderos.slice()
-        var origInv = invs[naveIndex]
-        var secs = origInv.sectores.slice()
-        var o = secs[sectorIndex]
-        secs[sectorIndex] = {
-            id: o.id, nombre: o.nombre,
-            humMin: o.humMin, humActual: o.humActual, humMax: o.humMax,
-            valvulaAbierta: pendiente.valvulaAbierta,
-            proximoRiego: o.proximoRiego,
-            riegoMin: pendiente.riegoMin,
-            cosechaKg: pendiente.cosechaKg
+    Connections {
+        target: appCtrl
+        function onSectorChanged() {
+            cosechaInput.focus = false
+            cosechaInput.text = String(appCtrl.editCosecha)
+            humCanvas.requestPaint()
         }
-        invs[naveIndex] = { titulo: origInv.titulo, sectores: secs }
-        pendiente = null
-        invernaderos = invs
+        function onSectorEditChanged() {
+            if (!cosechaInput.activeFocus) {
+                cosechaInput.text = String(appCtrl.editCosecha)
+            }
+        }
     }
-
-    signal requestSwitchSector(int index, bool hayCambios)
-    signal requestSave(var cambiosTexto)
-    signal requestBack(bool hayCambios)
-    signal userActivity()
 
     ColumnLayout {
         anchors.fill: parent
@@ -111,7 +36,7 @@ Rectangle {
                 spacing: 12
 
                 Text {
-                    text: root.naveActual ? root.naveActual.titulo : ""
+                    text: appCtrl.naveActual.tituloSector
                     font.pixelSize: 21; font.bold: true; color: "#FFFFFF"
                     Layout.preferredWidth: 205; elide: Text.ElideRight
                 }
@@ -122,11 +47,11 @@ Rectangle {
                     Layout.alignment: Qt.AlignBottom
                     spacing: 10
                     Repeater {
-                        model: root.sectoresList
+                        model: appCtrl.sectoresList
                         Item {
                             required property int index
                             required property var modelData
-                            property bool activa: root.sectorIndex === index
+                            property bool activa: appCtrl.sectorSeleccionado === index
                             Layout.preferredWidth: activa ? 182 : 142
                             Layout.preferredHeight: activa ? 62 : 48
                             Layout.alignment: Qt.AlignBottom
@@ -141,7 +66,7 @@ Rectangle {
                                 border.width: 1.5
                                 Rectangle { visible: activa; anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom; height: 20; color: "#C4C4C4" }
                                 Text { anchors.centerIn: parent; text: modelData.nombre; font.pixelSize: activa ? 21 : 17; font.bold: true }
-                                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.requestSwitchSector(index, root.hayCambios) }
+                                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: appCtrl.solicitarCambiarSector(index) }
                             }
                         }
                     }
@@ -153,7 +78,7 @@ Rectangle {
                     Layout.preferredWidth: 160; Layout.preferredHeight: 48; radius: 14
                     color: "#1C5CF2"; border.color: "#111111"; border.width: 1.5
                     Text { anchors.centerIn: parent; text: "< VOLVER"; font.pixelSize: 17; font.bold: true; color: "#FFFFFF" }
-                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.requestBack(root.hayCambios) }
+                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: appCtrl.solicitarVolverANave() }
                 }
             }
             Rectangle { anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom; height: 2; color: "#111111" }
@@ -188,9 +113,9 @@ Rectangle {
 
                     Item {
                         id: humWidget
-                        property int hMin: root.sectorData ? root.sectorData.humMin : 34
-                        property int hAct: root.sectorData ? root.sectorData.humActual : 44
-                        property int hMax: root.sectorData ? root.sectorData.humMax : 55
+                        property int hMin: appCtrl.sectorActual.humMin
+                        property int hAct: appCtrl.sectorActual.humActual
+                        property int hMax: appCtrl.sectorActual.humMax
 
                         Layout.fillWidth: true
                         Layout.leftMargin: 18; Layout.rightMargin: 18
@@ -252,8 +177,8 @@ Rectangle {
                 Rectangle {
                     Layout.fillWidth: true; Layout.fillHeight: true; radius: 26
                     color: "#FFFFFF"
-                    border.color: root.cambioRiego ? "#D97706" : "#111111"
-                    border.width: root.cambioRiego ? 2.5 : 1.5
+                    border.color: appCtrl.cambioRiego ? "#D97706" : "#111111"
+                    border.width: appCtrl.cambioRiego ? 2.5 : 1.5
 
                     ColumnLayout {
                         anchors.fill: parent; anchors.margins: 24; spacing: 10
@@ -262,7 +187,7 @@ Rectangle {
                             Layout.fillWidth: true
                             Text { text: "RIEGO"; font.pixelSize: 22; font.bold: true; Layout.fillWidth: true }
                             Rectangle {
-                                visible: root.cambioRiego; Layout.preferredWidth: 98; Layout.preferredHeight: 24; radius: 10
+                                visible: appCtrl.cambioRiego; Layout.preferredWidth: 98; Layout.preferredHeight: 24; radius: 10
                                 color: "#FDE68A"; border.color: "#B45309"; border.width: 1
                                 Text { anchors.centerIn: parent; text: "Modificado"; font.pixelSize: 12; font.bold: true; color: "#78350F" }
                             }
@@ -270,12 +195,12 @@ Rectangle {
 
                         GridLayout {
                             columns: 2; rowSpacing: 6; columnSpacing: 18
-                            Text { text: "Válvula " + (root.sectorData ? root.sectorData.id : ""); font.pixelSize: 19 }
-                            Text { text: root.editValvula ? "ABIERTA" : "CERRADA"; font.pixelSize: 19; font.bold: true; color: root.editValvula ? "#2FA84F" : "#666666" }
+                            Text { text: "Válvula " + appCtrl.sectorActual.id; font.pixelSize: 19 }
+                            Text { text: appCtrl.editValvula ? "ABIERTA" : "CERRADA"; font.pixelSize: 19; font.bold: true; color: appCtrl.editValvula ? "#2FA84F" : "#666666" }
                             Text { text: "Próximo Riego"; font.pixelSize: 19 }
                             Text {
-                                text: root.editRiego === 0 ? "Desactivado" : (root.sectorData ? root.sectorData.proximoRiego : "")
-                                font.pixelSize: 19; font.bold: true; color: root.editRiego === 0 ? "#666666" : "#2FA84F"
+                                text: appCtrl.editRiego === 0 ? "Desactivado" : appCtrl.sectorActual.proximoRiego
+                                font.pixelSize: 19; font.bold: true; color: appCtrl.editRiego === 0 ? "#666666" : "#2FA84F"
                             }
                         }
 
@@ -285,24 +210,24 @@ Rectangle {
                             Layout.fillWidth: true; spacing: 10
                             Rectangle {
                                 Layout.preferredWidth: 162; Layout.preferredHeight: 48; radius: 14
-                                color: root.editValvula ? "#FBB03B" : "#5CC6F7"
+                                color: appCtrl.editValvula ? "#FBB03B" : "#5CC6F7"
                                 border.color: "#111111"; border.width: 1.5
-                                Text { anchors.centerIn: parent; text: root.editValvula ? "CERRAR VÁLVULA" : "ABRIR VÁLVULA"; font.pixelSize: 14; font.bold: true }
-                                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.editValvula = !root.editValvula }
+                                Text { anchors.centerIn: parent; text: appCtrl.editValvula ? "CERRAR VÁLVULA" : "ABRIR VÁLVULA"; font.pixelSize: 14; font.bold: true }
+                                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: appCtrl.toggleEditValvula() }
                             }
                             Item { Layout.fillWidth: true }
                             Rectangle {
                                 Layout.preferredWidth: 46; Layout.preferredHeight: 46; radius: 12
-                                color: root.editRiego > 0 ? "#1C5CF2" : "#A8B8E0"; border.color: "#111111"; border.width: 1.5
+                                color: appCtrl.editRiego > 0 ? "#1C5CF2" : "#A8B8E0"; border.color: "#111111"; border.width: 1.5
                                 Text { anchors.centerIn: parent; text: "−"; color: "#FFFFFF"; font.pixelSize: 24; font.bold: true }
-                                MouseArea { anchors.fill: parent; enabled: root.editRiego > 0; cursorShape: Qt.PointingHandCursor; onClicked: root.editRiego = Math.max(0, root.editRiego - 5) }
+                                MouseArea { anchors.fill: parent; enabled: appCtrl.editRiego > 0; cursorShape: Qt.PointingHandCursor; onClicked: appCtrl.setEditRiego(appCtrl.editRiego - 5) }
                             }
-                            Text { Layout.preferredWidth: 70; horizontalAlignment: Text.AlignHCenter; text: root.editRiego + " min"; font.pixelSize: 18; font.bold: true }
+                            Text { Layout.preferredWidth: 70; horizontalAlignment: Text.AlignHCenter; text: appCtrl.editRiego + " min"; font.pixelSize: 18; font.bold: true }
                             Rectangle {
                                 Layout.preferredWidth: 46; Layout.preferredHeight: 46; radius: 12
-                                color: root.editRiego < 60 ? "#1C5CF2" : "#A8B8E0"; border.color: "#111111"; border.width: 1.5
+                                color: appCtrl.editRiego < 60 ? "#1C5CF2" : "#A8B8E0"; border.color: "#111111"; border.width: 1.5
                                 Text { anchors.centerIn: parent; text: "+"; color: "#FFFFFF"; font.pixelSize: 24; font.bold: true }
-                                MouseArea { anchors.fill: parent; enabled: root.editRiego < 60; cursorShape: Qt.PointingHandCursor; onClicked: root.editRiego = Math.min(60, root.editRiego + 5) }
+                                MouseArea { anchors.fill: parent; enabled: appCtrl.editRiego < 60; cursorShape: Qt.PointingHandCursor; onClicked: appCtrl.setEditRiego(appCtrl.editRiego + 5) }
                             }
                         }
                     }
@@ -311,8 +236,8 @@ Rectangle {
                 Rectangle {
                     Layout.fillWidth: true; Layout.fillHeight: true; radius: 26
                     color: "#FFFFFF"
-                    border.color: root.cambioCosecha ? "#D97706" : "#111111"
-                    border.width: root.cambioCosecha ? 2.5 : 1.5
+                    border.color: appCtrl.cambioCosecha ? "#D97706" : "#111111"
+                    border.width: appCtrl.cambioCosecha ? 2.5 : 1.5
 
                     ColumnLayout {
                         anchors.fill: parent; anchors.margins: 24; spacing: 10
@@ -321,7 +246,7 @@ Rectangle {
                             Layout.fillWidth: true
                             Text { text: "COSECHA"; font.pixelSize: 22; font.bold: true; Layout.fillWidth: true }
                             Rectangle {
-                                visible: root.cambioCosecha; Layout.preferredWidth: 98; Layout.preferredHeight: 24; radius: 10
+                                visible: appCtrl.cambioCosecha; Layout.preferredWidth: 98; Layout.preferredHeight: 24; radius: 10
                                 color: "#FDE68A"; border.color: "#B45309"; border.width: 1
                                 Text { anchors.centerIn: parent; text: "Modificado"; font.pixelSize: 12; font.bold: true; color: "#78350F" }
                             }
@@ -333,14 +258,11 @@ Rectangle {
                             Layout.alignment: Qt.AlignHCenter; spacing: 10
                             Rectangle {
                                 Layout.preferredWidth: 48; Layout.preferredHeight: 48; radius: 12
-                                color: root.editCosecha > 0 ? "#1C5CF2" : "#A8B8E0"; border.color: "#111111"; border.width: 1.5
+                                color: appCtrl.editCosecha > 0 ? "#1C5CF2" : "#A8B8E0"; border.color: "#111111"; border.width: 1.5
                                 Text { anchors.centerIn: parent; text: "−"; color: "#FFFFFF"; font.pixelSize: 24; font.bold: true }
                                 MouseArea {
-                                    anchors.fill: parent; enabled: root.editCosecha > 0; cursorShape: Qt.PointingHandCursor
-                                    onClicked: {
-                                        root.editCosecha = Math.max(0, Math.min(5000, root.editCosecha - 50))
-                                        cosechaInput.text = String(root.editCosecha)
-                                    }
+                                    anchors.fill: parent; enabled: appCtrl.editCosecha > 0; cursorShape: Qt.PointingHandCursor
+                                    onClicked: appCtrl.setEditCosecha(appCtrl.editCosecha - 50)
                                 }
                             }
                             Rectangle {
@@ -354,26 +276,23 @@ Rectangle {
                                     font.pixelSize: 23; font.bold: true
                                     inputMethodHints: Qt.ImhDigitsOnly
                                     validator: IntValidator { bottom: 0; top: 5000 }
-                                    Component.onCompleted: text = String(root.editCosecha)
+                                    Component.onCompleted: text = String(appCtrl.editCosecha)
                                     onTextEdited: {
-                                        root.userActivity()
+                                        appCtrl.resetInactividad()
                                         var v = parseInt(text)
-                                        if (!isNaN(v)) root.editCosecha = Math.max(0, Math.min(5000, v))
+                                        if (!isNaN(v)) appCtrl.setEditCosecha(v)
                                     }
-                                    onEditingFinished: text = String(root.editCosecha)
+                                    onEditingFinished: text = String(appCtrl.editCosecha)
                                 }
                             }
                             Text { text: "KG"; font.pixelSize: 20; font.bold: true }
                             Rectangle {
                                 Layout.preferredWidth: 48; Layout.preferredHeight: 48; radius: 12
-                                color: root.editCosecha < 5000 ? "#1C5CF2" : "#A8B8E0"; border.color: "#111111"; border.width: 1.5
+                                color: appCtrl.editCosecha < 5000 ? "#1C5CF2" : "#A8B8E0"; border.color: "#111111"; border.width: 1.5
                                 Text { anchors.centerIn: parent; text: "+"; color: "#FFFFFF"; font.pixelSize: 24; font.bold: true }
                                 MouseArea {
-                                    anchors.fill: parent; enabled: root.editCosecha < 5000; cursorShape: Qt.PointingHandCursor
-                                    onClicked: {
-                                        root.editCosecha = Math.max(0, Math.min(5000, root.editCosecha + 50))
-                                        cosechaInput.text = String(root.editCosecha)
-                                    }
+                                    anchors.fill: parent; enabled: appCtrl.editCosecha < 5000; cursorShape: Qt.PointingHandCursor
+                                    onClicked: appCtrl.setEditCosecha(appCtrl.editCosecha + 50)
                                 }
                             }
                         }
@@ -384,7 +303,7 @@ Rectangle {
                 }
             }
 
-            // Barra global común (Gestalt) fuera de RIEGO y COSECHA
+            // Barra global común (Gestalt)
             Item {
                 Layout.fillWidth: true
                 Layout.preferredHeight: 62
@@ -394,9 +313,9 @@ Rectangle {
                 Text {
                     anchors.left: parent.left; anchors.right: btnGuardar.left; anchors.rightMargin: 16
                     anchors.verticalCenter: parent.verticalCenter; anchors.verticalCenterOffset: 4
-                    text: root.resumenCambios
-                    font.pixelSize: 15; font.bold: root.hayCambios
-                    color: root.hayCambios ? "#111111" : "#444444"
+                    text: appCtrl.resumenCambiosSector
+                    font.pixelSize: 15; font.bold: appCtrl.hayCambiosSector
+                    color: appCtrl.hayCambiosSector ? "#111111" : "#444444"
                     elide: Text.ElideRight
                 }
 
@@ -406,33 +325,28 @@ Rectangle {
                     anchors.horizontalCenter: parent.horizontalCenter
                     anchors.verticalCenter: parent.verticalCenter; anchors.verticalCenterOffset: 4
                     radius: 25
-                    color: root.hayCambios ? "#34C759" : "#B8D9BF"
-                    border.color: root.hayCambios ? "#111111" : "#555555"
-                    border.width: root.hayCambios ? 2 : 1.5
-                    Text { anchors.centerIn: parent; text: "GUARDAR CAMBIOS"; font.pixelSize: 17; font.bold: true; color: root.hayCambios ? "#111111" : "#4A5D4E" }
+                    color: appCtrl.hayCambiosSector ? "#34C759" : "#B8D9BF"
+                    border.color: appCtrl.hayCambiosSector ? "#111111" : "#555555"
+                    border.width: appCtrl.hayCambiosSector ? 2 : 1.5
+                    Text { anchors.centerIn: parent; text: "GUARDAR CAMBIOS"; font.pixelSize: 17; font.bold: true; color: appCtrl.hayCambiosSector ? "#111111" : "#4A5D4E" }
                     MouseArea {
-                        anchors.fill: parent; enabled: root.hayCambios; cursorShape: Qt.PointingHandCursor
+                        anchors.fill: parent; enabled: appCtrl.hayCambiosSector; cursorShape: Qt.PointingHandCursor
                         onClicked: {
                             cosechaInput.focus = false
-                            var lista = []
-                            if (root.editRiego !== root.sectorData.riegoMin) lista.push("Riego " + root.sectorNombre + ": " + root.sectorData.riegoMin + " min → " + root.editRiego + " min")
-                            if (root.editValvula !== root.sectorData.valvulaAbierta) lista.push("Válvula " + root.sectorData.id + ": " + (root.sectorData.valvulaAbierta ? "ABIERTA" : "CERRADA") + " → " + (root.editValvula ? "ABIERTA" : "CERRADA"))
-                            if (root.editCosecha !== root.sectorData.cosechaKg) lista.push("Cosecha " + root.sectorNombre + ": " + root.sectorData.cosechaKg + " kg → " + root.editCosecha + " kg")
-                            root.pendiente = { valvulaAbierta: root.editValvula, riegoMin: root.editRiego, cosechaKg: root.editCosecha }
-                            root.requestSave(lista)
+                            appCtrl.solicitarGuardarCambiosSector()
                         }
                     }
                 }
 
                 Rectangle {
-                    visible: root.hayCambios
+                    visible: appCtrl.hayCambiosSector
                     width: 148; height: 44
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter; anchors.verticalCenterOffset: 4
                     radius: 22
                     color: "#DCDCDC"; border.color: "#111111"; border.width: 1.5
                     Text { anchors.centerIn: parent; text: "DESCARTAR"; font.pixelSize: 15; font.bold: true }
-                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.descartarToken++ }
+                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: appCtrl.descartarCambiosSector() }
                 }
             }
         }
