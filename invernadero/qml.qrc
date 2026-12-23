@@ -1,6 +1,10 @@
 <RCC>
     <qresource prefix="/">
         <file>main.qml</file>
+        <file>qmldir</file>
+        <file>Tema.qml</file>
+        <file>CabeceraNave.qml</file>
+        <file>CarrilNave.qml</file>
         <file>ViewTest.qml</file>
         <file>LogInView.qml</file>
         <file>GeneralView.qml</file>

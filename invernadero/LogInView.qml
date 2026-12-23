@@ -3,7 +3,7 @@ import QtQuick.Layouts
 
 Rectangle{
     id:root
-    color:"#C4C4C4"
+    color:Tema.fondo
 
     // PIN también desde teclado físico (fila superior y teclado numérico):
     // dígitos, Retroceso borra, Supr/Esc limpia, Intro entra. Mismas acciones que los botones.
@@ -40,8 +40,8 @@ Rectangle{
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 radius: 30
-                color: "#FFFFFF"
-                border.color: "#666666"
+                color: Tema.superficie
+                border.color: Tema.borde
                 border.width: 1.5
 
                 ColumnLayout{
@@ -67,8 +67,8 @@ Rectangle{
                             Layout.fillWidth: true
                             Layout.preferredHeight: 82
                             radius: 16
-                            color: sel ? "#97E6FF" : "#C6C6C6"
-                            border.color: "#111111"
+                            color: sel ? Tema.accionSuave : Tema.superficie
+                            border.color: sel ? Tema.accion : Tema.bordeControl
                             border.width: sel ? 3 : 1.5
 
                             RowLayout{
@@ -80,11 +80,11 @@ Rectangle{
                                     Layout.preferredWidth: 40
                                     Layout.preferredHeight: 40
                                     radius: 20
-                                    color: "#2B4C7E"
+                                    color: sel ? Tema.accion : Tema.bordeControl
                                     Text{
                                         anchors.centerIn: parent
                                         text: modelData.charAt(0)
-                                        color: "#FFFFFF"
+                                        color: Tema.sobreOscuro
                                         font.pixelSize: 20
                                         font.bold: true
                                     }
@@ -94,7 +94,7 @@ Rectangle{
                                     text: modelData
                                     font.pixelSize: 23
                                     font.weight: Font.Medium
-                                    color: "#111111"
+                                    color: Tema.texto
                                     Layout.fillWidth: true
                                     horizontalAlignment: Text.AlignHCenter
                                 }
@@ -119,8 +119,8 @@ Rectangle{
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 radius: 30
-                color: "#FFFFFF"
-                border.color: "#666666"
+                color: Tema.superficie
+                border.color: Tema.borde
                 border.width: 1.5
 
                 ColumnLayout{
@@ -146,15 +146,15 @@ Rectangle{
                                 Layout.preferredWidth: 74
                                 Layout.preferredHeight: 64
                                 radius: 10
-                                color: "#C6C6C6"
-                                border.color: "#111111"
+                                color: Tema.hundido
+                                border.color: appCtrl.codigoPin.length === index ? Tema.accion : Tema.bordeControl
                                 border.width: appCtrl.codigoPin.length === index ? 2.5: 1.5
                                 Rectangle{
                                     anchors.centerIn: parent
                                     width: 22
                                     height: 22
                                     radius: 11
-                                    color: "#000000"
+                                    color: Tema.texto
                                     visible: index < appCtrl.codigoPin.length
                                 }
                             }
@@ -165,7 +165,7 @@ Rectangle{
                         Layout.alignment: Qt.AlignHCenter
                         text: "Prototipo: cualquier PIN de 4 dígitos"
                         font.pixelSize: 13
-                        color: "#555555"
+                        color: Tema.textoSuave
                     }
 
                     GridLayout{
@@ -188,16 +188,16 @@ Rectangle{
                                 Layout.fillHeight: true
                                 Layout.minimumHeight: 54
                                 radius: 16
-                                border.color: "#111111"
+                                border.color: esOk ? "transparent" : Tema.bordeControl
                                 border.width: km.pressed ? 2.5 : 1.5
-                                color: esOk ? (okActivo ? "#34C759" : "#B8D9BF") : (esBorrar ? "#FBB03B" : (km.pressed ? "#38AEE6" : "#5CC6F7"))
+                                color: esOk ? (okActivo ? Tema.accion : Tema.inactivo) : km.pressed ? Tema.accionPulsada : esBorrar ? Tema.superficie : Tema.accionSuave
 
                                 Text{
                                    anchors.centerIn: parent
                                    text: modelData
                                    font.pixelSize: esBorrar ? 16 : 24
                                    font.bold: true
-                                   color: (esOk && !okActivo) ? "#4A5D4E" : "#111111"
+                                   color: esOk ? (okActivo ? Tema.sobreOscuro : Tema.textoInactivo) : Tema.texto
                                 }
 
                                 MouseArea{
@@ -231,8 +231,8 @@ Rectangle{
                 Layout.preferredWidth: 180
                 Layout.preferredHeight: 34
                 radius: 12
-                color: "#E02410"
-                border.color: "#111111"
+                color: "transparent"
+                border.color: Tema.bordeControl
                 border.width: 1.5
 
                 Text{
@@ -240,7 +240,7 @@ Rectangle{
                     text: "TEST: Simular Alarma"
                     font.pixelSize: 13
                     font.bold: true
-                    color: "#FFFFFF"
+                    color: Tema.textoSuave
                 }
 
                 MouseArea{
@@ -251,7 +251,7 @@ Rectangle{
             }
 
             Item{ Layout.fillWidth: true}
-            Text{text: "BORRAR: -1 dígito · Mantén: Limpiar"; font.pixelSize: 12; color: "#333333"}
+            Text{text: "BORRAR: -1 dígito · Mantén: Limpiar"; font.pixelSize: 12; color: Tema.textoSuave}
         }
     }
 }

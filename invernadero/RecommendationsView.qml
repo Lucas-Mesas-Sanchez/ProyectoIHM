@@ -3,7 +3,7 @@ import QtQuick.Layouts
 
 Rectangle {
     id: root
-    color: "#C4C4C4"
+    color: Tema.fondo
 
     property int descartarIndex: -1
     property int descartarToken: 0
@@ -27,7 +27,7 @@ Rectangle {
         Rectangle {
             Layout.fillWidth: true
             Layout.preferredHeight: 72
-            color: "#696969"
+            color: Tema.cabecera
 
             RowLayout {
                 anchors.fill: parent
@@ -35,27 +35,25 @@ Rectangle {
 
                 ColumnLayout {
                     Layout.fillWidth: true; spacing: 0
-                    Text { text: "Recomendaciones"; font.pixelSize: 22; font.bold: true; color: "#FFFFFF" }
-                    Text { text: appCtrl.pendientesCount + " pendientes"; font.pixelSize: 13; color: "#E5E5E5" }
+                    Text { text: "Recomendaciones"; font.pixelSize: 22; font.bold: true; color: Tema.sobreOscuro }
+                    Text { text: appCtrl.pendientesCount + " pendientes"; font.pixelSize: 13; color: Tema.carril }
                 }
 
                 Rectangle {
                     Layout.preferredWidth: 240; Layout.preferredHeight: 44; radius: 14
-                    color: "#C4C4C4"; border.color: "#111111"; border.width: 1.5
+                    color: Tema.hundido; border.color: Tema.borde; border.width: 1.5
                     RowLayout {
                         anchors.fill: parent; spacing: 0
                         Rectangle {
                             Layout.fillWidth: true; Layout.fillHeight: true; radius: 12
-                            color: !appCtrl.soloPendientes ? "#5CC6F7" : "transparent"
-                            border.color: !appCtrl.soloPendientes ? "#111111" : "transparent"; border.width: 1.5
-                            Text { anchors.centerIn: parent; text: "TODAS"; font.pixelSize: 14; font.bold: true }
+                            color: !appCtrl.soloPendientes ? Tema.accion : "transparent"
+                            Text { anchors.centerIn: parent; text: "TODAS"; font.pixelSize: 14; font.bold: true; color: !appCtrl.soloPendientes ? Tema.sobreOscuro : Tema.texto }
                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: appCtrl.soloPendientes = false }
                         }
                         Rectangle {
                             Layout.fillWidth: true; Layout.fillHeight: true; radius: 12
-                            color: appCtrl.soloPendientes ? "#FBB03B" : "transparent"
-                            border.color: appCtrl.soloPendientes ? "#111111" : "transparent"; border.width: 1.5
-                            Text { anchors.centerIn: parent; text: "PENDIENTES"; font.pixelSize: 14; font.bold: true }
+                            color: appCtrl.soloPendientes ? Tema.accion : "transparent"
+                            Text { anchors.centerIn: parent; text: "PENDIENTES"; font.pixelSize: 14; font.bold: true; color: appCtrl.soloPendientes ? Tema.sobreOscuro : Tema.texto }
                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: appCtrl.soloPendientes = true }
                         }
                     }
@@ -63,12 +61,12 @@ Rectangle {
 
                 Rectangle {
                     Layout.preferredWidth: 160; Layout.preferredHeight: 48; radius: 14
-                    color: "#1C5CF2"; border.color: "#111111"; border.width: 1.5
-                    Text { anchors.centerIn: parent; text: "< VOLVER"; font.pixelSize: 17; font.bold: true; color: "#FFFFFF" }
+                    color: Tema.superficie; border.color: Tema.borde; border.width: 1.5
+                    Text { anchors.centerIn: parent; text: "< VOLVER"; font.pixelSize: 17; font.bold: true; color: Tema.accion }
                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.backToGeneral() }
                 }
             }
-            Rectangle { anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom; height: 2; color: "#111111" }
+            Rectangle { anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom; height: 2; color: Tema.texto }
         }
 
         Flickable {
@@ -90,11 +88,11 @@ Rectangle {
                 Rectangle {
                     visible: appCtrl.recomendacionesVisibles.length === 0
                     Layout.fillWidth: true; Layout.preferredHeight: 160; radius: 26
-                    color: "#FFFFFF"; border.color: "#111111"; border.width: 1.5
+                    color: Tema.superficie; border.color: Tema.borde; border.width: 1.5
                     Text {
                         anchors.centerIn: parent
                         text: appCtrl.soloPendientes ? "✓ No hay recomendaciones pendientes" : "Sin recomendaciones"
-                        font.pixelSize: 21; font.bold: true; color: "#333333"
+                        font.pixelSize: 21; font.bold: true; color: Tema.textoSuave
                     }
                 }
 
@@ -105,7 +103,7 @@ Rectangle {
                         required property var modelData
                         property bool pend: modelData.estado === "PENDIENTE"
                         Layout.fillWidth: true; Layout.preferredHeight: 194; radius: 26
-                        color: "#FFFFFF"; border.color: "#111111"; border.width: 1.5
+                        color: Tema.superficie; border.color: Tema.borde; border.width: 1.5
                         opacity: modelData.estado === "DESCARTADA" ? 0.72 : 1.0
 
                         ColumnLayout {
@@ -116,8 +114,7 @@ Rectangle {
                                 Text { text: modelData.autor; font.pixelSize: 19; font.bold: true; Layout.fillWidth: true; elide: Text.ElideRight }
                                 Rectangle {
                                     visible: !pend; Layout.preferredWidth: 126; Layout.preferredHeight: 30; radius: 10
-                                    color: modelData.estado === "APLICADA" ? "#34C759" : "#EE4B3C"
-                                    border.color: "#111111"; border.width: 1.5
+                                    color: modelData.estado === "APLICADA" ? Tema.okSuave : Tema.hundido
                                     Text { anchors.centerIn: parent; text: modelData.estado; font.pixelSize: 13; font.bold: true }
                                 }
                             }
@@ -130,14 +127,14 @@ Rectangle {
                                 Layout.fillWidth: true; spacing: 20
                                 Rectangle {
                                     Layout.preferredWidth: 170; Layout.preferredHeight: 52; radius: 16
-                                    color: "#34C759"; border.color: "#111111"; border.width: 1.5
-                                    Text { anchors.centerIn: parent; text: "CONFIGURAR"; font.pixelSize: 16; font.bold: true }
+                                    color: Tema.accion
+                                    Text { color: Tema.sobreOscuro; anchors.centerIn: parent; text: "CONFIGURAR"; font.pixelSize: 16; font.bold: true }
                                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.configureRec(modelData.naveIndex, modelData.sectorIndex, modelData.destino) }
                                 }
                                 Rectangle {
                                     Layout.fillWidth: true; Layout.preferredHeight: 52; radius: 16
-                                    color: "#C6C6C6"; border.color: "#111111"; border.width: 1.5
-                                    Text { anchors.centerIn: parent; text: "MARCAR APLICADA"; font.pixelSize: 16; font.bold: true }
+                                    color: Tema.superficie; border.color: Tema.accion; border.width: 2
+                                    Text { color: Tema.accion; anchors.centerIn: parent; text: "MARCAR APLICADA"; font.pixelSize: 16; font.bold: true }
                                     MouseArea {
                                         anchors.fill: parent; cursorShape: Qt.PointingHandCursor
                                         onClicked: {
@@ -148,8 +145,8 @@ Rectangle {
                                 }
                                 Rectangle {
                                     Layout.preferredWidth: 180; Layout.preferredHeight: 52; radius: 16
-                                    color: "#EE4B3C"; border.color: "#111111"; border.width: 1.5
-                                    Text { anchors.centerIn: parent; text: "DESCARTAR"; font.pixelSize: 16; font.bold: true }
+                                    color: Tema.superficie; border.color: Tema.critico; border.width: 2
+                                    Text { color: Tema.critico; anchors.centerIn: parent; text: "DESCARTAR"; font.pixelSize: 16; font.bold: true }
                                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.requestDiscard(modelData.origIndex, modelData.texto) }
                                 }
                             }
@@ -157,11 +154,11 @@ Rectangle {
                             RowLayout {
                                 visible: !pend
                                 Layout.fillWidth: true
-                                Text { Layout.fillWidth: true; text: "Gestión completada."; font.pixelSize: 15; font.italic: true; color: "#555555" }
+                                Text { Layout.fillWidth: true; text: "Gestión completada."; font.pixelSize: 15; font.italic: true; color: Tema.textoSuave }
                                 Rectangle {
                                     Layout.preferredWidth: 170; Layout.preferredHeight: 46; radius: 14
-                                    color: "#DCDCDC"; border.color: "#111111"; border.width: 1.5
-                                    Text { anchors.centerIn: parent; text: "RESTAURAR"; font.pixelSize: 15; font.bold: true }
+                                    color: Tema.superficie; border.color: Tema.accion; border.width: 2
+                                    Text { color: Tema.accion; anchors.centerIn: parent; text: "RESTAURAR"; font.pixelSize: 15; font.bold: true }
                                     MouseArea {
                                         anchors.fill: parent; cursorShape: Qt.PointingHandCursor
                                         onClicked: {

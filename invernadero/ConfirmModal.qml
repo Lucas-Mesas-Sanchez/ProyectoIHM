@@ -3,7 +3,7 @@ import QtQuick.Layouts
 
 Rectangle {
     id: root
-    color: "#B8FFFFFF"
+    color: "#99102A33"
 
     property string titulo: "¿APLICAR NUEVA CONFIGURACIÓN?"
     property var detalles: []
@@ -21,8 +21,8 @@ Rectangle {
         height: Math.min(460, Math.max(294, 218 + Math.max(76, detallesCol.implicitHeight)))
         anchors.centerIn: parent
         radius: 30
-        color: "#FFFFFF"
-        border.color: "#111111"
+        color: Tema.superficie
+        border.color: root.esDestructivo ? Tema.critico : Tema.cabecera
         border.width: 2.5
 
         ColumnLayout {
@@ -33,16 +33,14 @@ Rectangle {
                 Layout.fillWidth: true
                 Layout.preferredHeight: 74
                 radius: 28
-                color: root.esDestructivo ? "#C93629" : "#1C5CF2"
-                border.color: "#111111"
-                border.width: 2
+                color: root.esDestructivo ? Tema.critico : Tema.cabecera
 
                 Text {
                     anchors.centerIn: parent
                     width: parent.width - 36
                     text: root.titulo
                     font.pixelSize: 20; fontSizeMode: Text.Fit; minimumPixelSize: 16; font.bold: true
-                    color: "#FFFFFF"; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
+                    color: Tema.superficie; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
                 }
             }
 
@@ -52,7 +50,7 @@ Rectangle {
 
                 Rectangle {
                     Layout.fillWidth: true; Layout.fillHeight: true
-                    radius: 16; color: "#C6C6C6"; border.color: "#111111"; border.width: 1.5
+                    radius: 16; color: Tema.fondo; border.color: Tema.borde; border.width: 1.5
                     clip: true
 
                     Flickable {
@@ -84,15 +82,14 @@ Rectangle {
                     Layout.fillWidth: true; spacing: 20
                     Rectangle {
                         Layout.preferredWidth: 196; Layout.preferredHeight: 58; radius: 18
-                        color: "#C6C6C6"; border.color: "#111111"; border.width: 2
-                        Text { anchors.centerIn: parent; text: root.textoCancelar; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 16; font.bold: true }
+                        color: Tema.superficie; border.color: Tema.accion; border.width: 2
+                        Text { anchors.centerIn: parent; color: Tema.accion; text: root.textoCancelar; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 16; font.bold: true }
                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.cancelled() }
                     }
                     Rectangle {
                         Layout.fillWidth: true; Layout.preferredHeight: 58; radius: 22
-                        color: root.esDestructivo ? "#EE4B3C" : "#34C759"
-                        border.color: "#111111"; border.width: 2
-                        Text { anchors.centerIn: parent; text: root.textoConfirmar; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 16; font.bold: true }
+                        color: root.esDestructivo ? Tema.critico : Tema.accion
+                        Text { anchors.centerIn: parent; color: Tema.sobreOscuro; text: root.textoConfirmar; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 16; font.bold: true }
                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.confirmed() }
                     }
                 }

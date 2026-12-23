@@ -3,7 +3,7 @@ import QtQuick.Layouts
 
 Rectangle {
     id: root
-    color: "#C4C4C4"
+    color: Tema.fondo
 
     property int pendientesRec: 0
 
@@ -18,7 +18,7 @@ Rectangle {
         Rectangle {
             Layout.fillWidth: true
             Layout.preferredHeight: 72
-            color: "#696969"
+            color: Tema.cabecera
 
             RowLayout {
                 anchors.fill: parent
@@ -30,7 +30,7 @@ Rectangle {
                     text: appCtrl.operarioActivo
                     font.pixelSize: 20
                     font.bold: true
-                    color: "#FFFFFF"
+                    color: Tema.sobreOscuro
                     elide: Text.ElideRight
                     Layout.maximumWidth: 160
                 }
@@ -39,8 +39,8 @@ Rectangle {
                     Layout.preferredHeight: 46
                     Layout.preferredWidth: recTxt.implicitWidth + 28
                     radius: 14
-                    color: root.pendientesRec > 0 ? "#FBB03B" : "#C6C6C6"
-                    border.color: "#111111"
+                    color: root.pendientesRec > 0 ? Tema.aviso : Tema.superficie
+                    border.color: Tema.borde
                     border.width: 1.5
                     Text {
                         id: recTxt
@@ -48,22 +48,22 @@ Rectangle {
                         text: "Recomendaciones (" + root.pendientesRec + ")"
                         font.pixelSize: 15
                         font.bold: true
-                        color: "#111111"
+                        color: Tema.texto
                     }
                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.openRecommendations() }
                 }
 
                 Item { Layout.fillWidth: true }
-                Text { text: appCtrl.fechaHora; font.pixelSize: 15; font.bold: true; color: "#FFFFFF" }
+                Text { text: appCtrl.fechaHora; font.pixelSize: 15; font.bold: true; color: Tema.sobreOscuro }
 
                 Rectangle {
                     Layout.preferredWidth: 130
                     Layout.preferredHeight: 46
                     radius: 14
-                    color: "#E02410"
-                    border.color: "#111111"
+                    color: "transparent"
+                    border.color: Tema.borde
                     border.width: 1.5
-                    Text { anchors.centerIn: parent; text: "TEST ALARMA"; font.pixelSize: 14; font.bold: true; color: "#FFFFFF" }
+                    Text { anchors.centerIn: parent; text: "TEST ALARMA"; font.pixelSize: 14; font.bold: true; color: Tema.sobreOscuro }
                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: appCtrl.dispararAlarmaTest() }
                 }
 
@@ -71,26 +71,26 @@ Rectangle {
                     Layout.preferredWidth: 160
                     Layout.preferredHeight: 48
                     radius: 14
-                    color: "#1C5CF2"
-                    border.color: "#111111"
+                    color: Tema.superficie
+                    border.color: Tema.borde
                     border.width: 1.5
-                    Text { anchors.centerIn: parent; text: "CERRAR SESIÓN"; font.pixelSize: 15; font.bold: true; color: "#FFFFFF" }
+                    Text { anchors.centerIn: parent; text: "CERRAR SESIÓN"; font.pixelSize: 15; font.bold: true; color: Tema.accion }
                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.logout() }
                 }
             }
-            Rectangle { anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom; height: 2; color: "#111111" }
+            Rectangle { anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom; height: 2; color: Tema.texto }
         }
 
         Rectangle {
             Layout.fillWidth: true
             Layout.preferredHeight: 42
-            color: "#3A3A3A"
+            color: Tema.franja
             Text {
                 anchors.centerIn: parent
                 text: appCtrl.exteriorTexto
                 font.pixelSize: 18
                 font.bold: true
-                color: appCtrl.tempExt <= 0 ? "#FFF200" : "#FFFFFF"
+                color: appCtrl.tempExt <= 0 ? Tema.aviso : Tema.sobreOscuro
             }
         }
 
@@ -111,9 +111,9 @@ Rectangle {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     radius: 28
-                    color: "#FFFFFF"
-                    border.color: "#111111"
-                    border.width: aviso ? 3 : 1.5
+                    color: Tema.superficie
+                    border.color: aviso ? Tema.aviso : Tema.borde
+                    border.width: aviso ? 4 : 1.5
 
                     ColumnLayout {
                         anchors.fill: parent
@@ -133,30 +133,29 @@ Rectangle {
                                     minimumPixelSize: 14
                                     font.bold: true
                                 }
-                                Text { text: "(" + modelData.cultivo + ")"; font.pixelSize: 16; color: "#444444" }
+                                Text { text: "(" + modelData.cultivo + ")"; font.pixelSize: 16; color: Tema.textoSuave }
                             }
                             Rectangle {
                                 Layout.preferredWidth: 74
                                 Layout.preferredHeight: 34
                                 radius: 12
-                                color: aviso ? "#FBB03B" : "#34C759"
-                                border.color: "#111111"
-                                border.width: 1.5
+                                color: aviso ? Tema.aviso : Tema.okSuave
                                 Text { anchors.centerIn: parent; text: modelData.estado; font.pixelSize: 14; font.bold: true }
                             }
                         }
 
-                        Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1.5; color: "#D0D0D0" }
+                        Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1.5; color: Tema.borde }
 
-                        Text { text: "Interior"; font.pixelSize: 16; color: "#333333" }
+                        Text { text: "Interior"; font.pixelSize: 16; color: Tema.textoSuave }
                         Text {
                             Layout.fillWidth: true
-                            text: appCtrl.lecturasNaves[index].tempTexto
+                            readonly property var lectura: appCtrl.lecturasNaves[index]
+                            text: lectura.tempTexto
                             font.pixelSize: 52
                             fontSizeMode: Text.Fit
                             minimumPixelSize: 36
                             font.bold: true
-                            color: aviso ? "#C92A18" : "#111111"
+                            color: !lectura.tempOk ? Tema.avisoTexto : lectura.temp < 5 ? Tema.critico : Tema.texto
                         }
 
                         Item { Layout.fillHeight: true }
@@ -164,7 +163,7 @@ Rectangle {
                         RowLayout {
                             Layout.fillWidth: true
                             Text { text: "Calefacción"; font.pixelSize: 18; Layout.fillWidth: true }
-                            Text { text: modelData.calefaccion ? "ON" : "OFF"; font.pixelSize: 19; font.bold: true; color: modelData.calefaccion ? "#2FA84F" : "#555555" }
+                            Text { text: modelData.calefaccion ? "ON" : "OFF"; font.pixelSize: 19; font.bold: true; color: modelData.calefaccion ? Tema.ok : Tema.textoSuave }
                         }
                         RowLayout {
                             Layout.fillWidth: true
@@ -176,10 +175,8 @@ Rectangle {
                             Layout.fillWidth: true
                             Layout.preferredHeight: 48
                             radius: 14
-                            color: "#1C5CF2"
-                            border.color: "#111111"
-                            border.width: 1.5
-                            Text { anchors.centerIn: parent; text: "ENTRAR"; font.pixelSize: 17; font.bold: true; color: "#FFFFFF" }
+                            color: Tema.accion
+                            Text { anchors.centerIn: parent; text: "DETALLES"; font.pixelSize: 17; font.bold: true; color: Tema.sobreOscuro }
                         }
                     }
 

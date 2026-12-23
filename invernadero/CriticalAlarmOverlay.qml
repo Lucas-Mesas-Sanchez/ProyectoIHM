@@ -3,7 +3,7 @@ import QtQuick.Layouts
 
 Rectangle {
     id: root
-    color: "#ECECEC"
+    color: Tema.fondo
 
     property string tituloAlarma: "RIESGO DE HELADA"
     property string lineaEstado: "Invernadero 2  |  Temp Int: 2.4°C  |  Hora: 04:52"
@@ -18,7 +18,7 @@ Rectangle {
         target: appCtrl
         function onAlarmaChanged() {
             if (appCtrl.alarmaSilenciada || !appCtrl.alarmaActiva) {
-                redFrame.color = "#E02410"
+                redFrame.color = Tema.critico
             }
         }
     }
@@ -30,16 +30,15 @@ Rectangle {
 
         Text {
             text: appCtrl.alarmaSilenciada ? "ALARMA SILENCIADA" : "SONIDO SIMULADO ACTIVO (≥ 75 dB)"
-            font.pixelSize: 14; font.bold: true; color: appCtrl.alarmaSilenciada ? "#444444" : "#E02410"
+            font.pixelSize: 14; font.bold: true; color: appCtrl.alarmaSilenciada ? Tema.textoSuave : Tema.critico
         }
         Item { Layout.fillWidth: true }
-        Text { visible: !appCtrl.puedeResolverAlarma; text: "Silencia o actúa para resolver"; font.pixelSize: 13; font.italic: true; color: "#555555" }
+        Text { visible: !appCtrl.puedeResolverAlarma; text: "Silencia o actúa para resolver"; font.pixelSize: 13; font.italic: true; color: Tema.textoSuave }
 
         Rectangle {
             Layout.preferredWidth: 214; Layout.preferredHeight: 46; radius: 14
-            color: appCtrl.puedeResolverAlarma ? "#1C5CF2" : "#A8B8E0"
-            border.color: appCtrl.puedeResolverAlarma ? "#111111" : "#666666"; border.width: 1.5
-            Text { anchors.centerIn: parent; text: "RESOLVER ALARMA →"; font.pixelSize: 15; font.bold: true; color: appCtrl.puedeResolverAlarma ? "#FFFFFF" : "#3E4A66" }
+            color: appCtrl.puedeResolverAlarma ? Tema.accion : Tema.inactivo
+            Text { anchors.centerIn: parent; text: "RESOLVER ALARMA →"; font.pixelSize: 15; font.bold: true; color: appCtrl.puedeResolverAlarma ? Tema.sobreOscuro : Tema.textoInactivo }
             MouseArea { anchors.fill: parent; enabled: appCtrl.puedeResolverAlarma; cursorShape: Qt.PointingHandCursor; onClicked: root.resolveClicked() }
         }
     }
@@ -49,20 +48,20 @@ Rectangle {
         anchors.fill: parent
         anchors.leftMargin: 56; anchors.rightMargin: 56
         anchors.topMargin: 60; anchors.bottomMargin: 28
-        radius: 50; color: "#E02410"
+        radius: 50; color: Tema.critico
 
         SequentialAnimation on color {
             running: root.visible && !appCtrl.alarmaSilenciada
             loops: Animation.Infinite
-            ColorAnimation { from: "#E02410"; to: "#B51505"; duration: 550 }
-            ColorAnimation { from: "#B51505"; to: "#E02410"; duration: 550 }
+            ColorAnimation { from: Tema.critico; to: Tema.criticoOscuro; duration: 550 }
+            ColorAnimation { from: Tema.criticoOscuro; to: Tema.critico; duration: 550 }
         }
 
         Rectangle {
-            anchors.fill: parent; anchors.margins: 24; radius: 32; color: "#FFF200"
+            anchors.fill: parent; anchors.margins: 24; radius: 32; color: Tema.aviso
 
             Rectangle {
-                anchors.fill: parent; anchors.margins: 20; color: "#FFFFFF"
+                anchors.fill: parent; anchors.margins: 20; color: Tema.superficie
 
                 ColumnLayout {
                     anchors.fill: parent; anchors.margins: 28; spacing: 14
@@ -74,12 +73,12 @@ Rectangle {
                             onPaint: {
                                 var ctx = getContext("2d")
                                 ctx.clearRect(0, 0, width, height)
-                                ctx.fillStyle = "#E02410"; ctx.strokeStyle = "#E02410"
+                                ctx.fillStyle = Tema.critico; ctx.strokeStyle = Tema.critico
                                 ctx.lineJoin = "round"; ctx.lineWidth = 8
                                 ctx.beginPath(); ctx.moveTo(width / 2, 7); ctx.lineTo(width - 8, height - 7); ctx.lineTo(8, height - 7); ctx.closePath()
                                 ctx.fill(); ctx.stroke()
                             }
-                            Text { anchors.centerIn: parent; anchors.verticalCenterOffset: 8; text: "!"; font.pixelSize: 34; font.bold: true; color: "#FFFFFF" }
+                            Text { anchors.centerIn: parent; anchors.verticalCenterOffset: 8; text: "!"; font.pixelSize: 34; font.bold: true; color: Tema.sobreOscuro }
                         }
                         Text { text: root.tituloAlarma; font.pixelSize: 34; font.bold: true; font.italic: true }
                     }
@@ -93,22 +92,22 @@ Rectangle {
                         Layout.fillWidth: true; spacing: 20
                         Rectangle {
                             Layout.fillWidth: true; Layout.preferredHeight: 82; radius: 20
-                            color: appCtrl.alarmaSilenciada ? "#A8A8A8" : "#C6C6C6"; border.color: "#111111"; border.width: 2.5
-                            Text { anchors.centerIn: parent; text: appCtrl.alarmaSilenciada ? "✓ SILENCIADA" : "RECONOCER Y\nSILENCIAR"; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 17; font.bold: true }
+                            color: appCtrl.alarmaSilenciada ? Tema.okSuave : Tema.superficie; border.color: appCtrl.alarmaSilenciada ? Tema.ok : Tema.accion; border.width: 2.5
+                            Text { anchors.centerIn: parent; color: appCtrl.alarmaSilenciada ? Tema.texto : Tema.accion; text: appCtrl.alarmaSilenciada ? "✓ SILENCIADA" : "RECONOCER Y\nSILENCIAR"; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 17; font.bold: true }
                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: appCtrl.silenciarAlarma() }
                         }
                         Rectangle {
                             visible: root.mandosHelada
                             Layout.fillWidth: true; Layout.preferredHeight: 82; radius: 20
-                            color: appCtrl.alarmaVentanasCerradas ? "#34C759" : "#FFFFFF"; border.color: "#111111"; border.width: 2.5
-                            Text { anchors.centerIn: parent; text: appCtrl.alarmaVentanasCerradas ? "✓ VENTANAS\nCERRADAS" : "CERRAR\nVENTANAS"; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 17; font.bold: true }
+                            color: appCtrl.alarmaVentanasCerradas ? Tema.okSuave : Tema.accion; border.color: appCtrl.alarmaVentanasCerradas ? Tema.ok : Tema.accion; border.width: 2.5
+                            Text { anchors.centerIn: parent; color: appCtrl.alarmaVentanasCerradas ? Tema.texto : Tema.sobreOscuro; text: appCtrl.alarmaVentanasCerradas ? "✓ VENTANAS\nCERRADAS" : "CERRAR\nVENTANAS"; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 17; font.bold: true }
                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: appCtrl.cerrarVentanasAlarma() }
                         }
                         Rectangle {
                             visible: root.mandosHelada
                             Layout.fillWidth: true; Layout.preferredHeight: 82; radius: 20
-                            color: appCtrl.alarmaCalefaccionEncendida ? "#34C759" : "#FFFFFF"; border.color: "#111111"; border.width: 2.5
-                            Text { anchors.centerIn: parent; text: appCtrl.alarmaCalefaccionEncendida ? "✓ CALEFACCIÓN\nENCENDIDA" : "ENCENDER\nCALEFACCIÓN"; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 17; font.bold: true }
+                            color: appCtrl.alarmaCalefaccionEncendida ? Tema.okSuave : Tema.accion; border.color: appCtrl.alarmaCalefaccionEncendida ? Tema.ok : Tema.accion; border.width: 2.5
+                            Text { anchors.centerIn: parent; color: appCtrl.alarmaCalefaccionEncendida ? Tema.texto : Tema.sobreOscuro; text: appCtrl.alarmaCalefaccionEncendida ? "✓ CALEFACCIÓN\nENCENDIDA" : "ENCENDER\nCALEFACCIÓN"; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 17; font.bold: true }
                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: appCtrl.encenderCalefaccionAlarma() }
                         }
                     }

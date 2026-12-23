@@ -300,12 +300,14 @@ void AppController::ocultarAvisoNave()
 void AppController::solicitarCambiarNave(int index)
 {
     if (index == m_naveSeleccionada) return;
-    if (!hayCambios()) {
+    if (!hayCambios() && !hayCambiosSector()) {
         setNaveSeleccionada(index);
         return;
     }
+    const auto &n = m_naves[m_naveSeleccionada];
     abrirModal("¿CAMBIAR DE INVERNADERO?",
-               {"Se perderán los cambios en " + m_naves[m_naveSeleccionada].corto},
+               {"Se perderán los cambios en " + n.corto
+                + (hayCambiosSector() ? " · " + n.sectores[m_sectorSeleccionado].nombre : QString())},
                "DESCARTAR\nY CAMBIAR", "SEGUIR\nEDITANDO", true, "nave_cambiar", index);
 }
 

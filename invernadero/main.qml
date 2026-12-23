@@ -12,8 +12,8 @@ Window {
 
     Rectangle {
         anchors.fill: parent
-        color: "#C4C4C4"
-        border.color: "#111111"
+        color: Tema.fondo
+        border.color: Tema.cabecera
         border.width: 3
 
         PointHandler {
@@ -42,8 +42,6 @@ Window {
             }
 
             GreenhouseView {
-                onRequestSwitchNave: (idx, cambios) => appCtrl.solicitarCambiarNave(idx)
-                onRequestSelectSector: (secIdx, cambios) => appCtrl.solicitarIrASector(secIdx)
                 onReviewAviso: (titulo, detalles) => appCtrl.revisarAvisoNave()
                 onRequestApply: (lista) => appCtrl.solicitarAplicarCambiosNave()
                 onRequestBack: (cambios) => appCtrl.solicitarVolverAGeneral()
@@ -93,14 +91,14 @@ Window {
             width: Math.min(parent.width - 60, toastLabel.implicitWidth + 40)
             height: 40
             radius: 20
-            color: "#1F2937"
+            color: Tema.cabecera
             visible: appCtrl.toastTexto !== ""
 
             Text {
                 id: toastLabel
                 anchors.centerIn: parent
                 text: appCtrl.toastTexto
-                color: "#FFFFFF"
+                color: Tema.sobreOscuro
                 font.pixelSize: 15
                 font.bold: true
             }
